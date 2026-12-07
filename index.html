@@ -1,237 +1,210 @@
 <!doctype html>
-<html lang="zh-CN"><head>
+<html lang="zh-CN">
+<head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CarWithin · 下载、连接教程与仪表兼容</title><link rel="icon" type="image/png" href="./app-icon.png"><link rel="apple-touch-icon" href="./app-icon.png">
 <meta name="description" content="CarWithin 由 xmz28 维护。查看本机 CarPlay、浏览器投屏、无线 CarLife 和兼容仪表的连接方式，获取 iOS 和 Android 发布包。">
-<style>
-:root{color-scheme:dark;--bg:#151617;--panel:#202223;--line:#383a3b;--ink:#f5f3ef;--muted:#b8b7b2;--accent:#ffb058;--mono:"Cascadia Mono",Consolas,monospace;--sans:Inter,"Microsoft YaHei","PingFang SC",system-ui,sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.65 var(--sans)} a{color:inherit} a:hover{color:var(--accent)} button,summary,a{-webkit-tap-highlight-color:transparent} :focus-visible{outline:2px solid var(--accent);outline-offset:4px} .wrap{width:min(1120px,calc(100% - 64px));margin:auto}.top{border-bottom:1px solid var(--line)}.top .wrap{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{font-size:1.2rem;font-weight:780;letter-spacing:-.03em;text-decoration:none;display:flex;gap:10px;align-items:center}.mark{width:25px;height:22px;display:inline-grid;place-items:center;background:var(--accent);color:var(--bg);font:800 .85rem var(--mono);border-radius:5px}.nav{display:flex;gap:24px;font-size:.875rem;align-items:center}.nav a,.foot a{text-decoration:none;color:var(--muted)}.nav a:hover,.foot a:hover{color:var(--accent)}
-.hero{display:grid;grid-template-columns:1fr .84fr;gap:44px;align-items:center;padding:67px 0 57px}.credit{color:var(--accent);font-size:.875rem;letter-spacing:.13em;margin:0 0 10px}h1{font-size:clamp(3.05rem,8vw,6.3rem);letter-spacing:-.09em;line-height:1;margin:0 0 17px;font-weight:830} .hero h2{font-size:clamp(1.35rem,3vw,2rem);margin:0 0 10px;letter-spacing:-.04em}.hero p:last-child{color:var(--muted);margin:0;max-width:32em}
-.figure{margin:0;position:relative;min-height:222px;display:grid;align-content:center;padding:28px 29px;border:1px solid var(--line);border-radius:16px;background:radial-gradient(ellipse at 3% 40%,#43312470,transparent 60%),repeating-linear-gradient(90deg,transparent 0 23px,#ffffff09 23px 24px),repeating-linear-gradient(0deg,#232526 0 23px,#292b2c 23px 24px)}.signal{display:grid;grid-template-columns:minmax(83px,1fr) .52fr minmax(118px,1.4fr);align-items:center}.source,.target{font-weight:650;border:1px solid #555451;border-radius:8px;background:#222323;text-align:center;padding:9px 8px}.source{color:var(--accent);border-color:#a46f37}.outputs{display:grid;gap:10px}.trace{height:118px;position:relative}.trace::before{content:"";position:absolute;inset:0 0 0 50%;border:1px solid #be8647;border-right:0;border-radius:9px 0 0 9px}.trace::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#be8647}.figure figcaption{font-size:.875rem;color:var(--muted);margin-top:12px}
-.section-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin:0 0 14px}.section-head h2{font-size:1.6rem;margin:0}.section-head a{font-size:.875rem;color:var(--muted);text-underline-offset:4px}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:14px}.card header{display:flex;justify-content:space-between;align-items:start;gap:12px}.card h3{font-size:1.45rem;margin:0}.require{margin:0;color:var(--muted);font-size:.875rem}.version{font: .875rem var(--mono);color:var(--accent);background:#332c25;padding:6px 9px;border-radius:6px}.filename{font: .86rem/1.5 var(--mono);color:var(--muted);overflow-wrap:anywhere;margin:18px 0 6px}.install{margin:0 0 18px;min-height:3.2em}.actions{display:flex;flex-wrap:wrap;gap:8px}.action{padding:10px 15px;border-radius:8px;font-size:.9rem;font-weight:700;text-decoration:none}.direct{background:var(--accent);color:#24190e}.direct:hover{background:#ffc582;color:#24190e}.mirror{border:1px solid #4a4d4e;color:var(--muted)}a.mirror:hover{border-color:var(--accent)}span.mirror{color:#a4a5a3;font-weight:500}.digest{margin-top:20px;padding-top:13px;border-top:1px solid var(--line)} summary{cursor:pointer;font-size:.875rem;color:var(--muted)}summary:hover{color:var(--accent)}.hash{display:block;font: .875rem/1.5 var(--mono);overflow-wrap:anywhere;margin:9px 0}.copy{border:1px solid #555;background:transparent;color:var(--ink);border-radius:5px;padding:5px 9px;font:inherit;font-size:.875rem;cursor:pointer}.copy:hover{border-color:var(--accent)}.copy-status{color:var(--muted);font-size:.875rem;margin-left:8px}.mirror-note{margin:12px 0 0;font-size:.875rem;color:var(--muted)}.help{margin:43px 0 35px;border-top:1px solid var(--line);padding-top:23px;display:grid;grid-template-columns:1fr 1fr;gap:26px}.help h2{font-size:1.06rem;margin:0 0 4px}.help p{color:var(--muted);margin:0}.help a{color:var(--accent);text-underline-offset:4px}.foot{border-top:1px solid var(--line);padding:16px 0;color:var(--muted);font-size:.875rem}.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
-@media(max-width:770px){.wrap{width:calc(100% - 36px)}.hero{grid-template-columns:1fr;padding:46px 0 38px;gap:24px}.figure{min-height:0}.cards{grid-template-columns:1fr}.install{min-height:0}.help{grid-template-columns:1fr;gap:16px}.top .wrap{min-height:61px}.nav{gap:12px}.card{padding:20px}}@media(max-width:360px){.nav a:first-child{display:none}.figure{padding:18px}.signal{grid-template-columns:80px 1fr 112px}}
-
-:root{--bg:#111314;--panel:#191c1d;--line:#333736;--ink:#f6f4ed;--muted:#bdbcaf;--accent:#ffb449;--wrap:1220px}
-body{background:var(--bg)} .wrap{width:min(var(--wrap),calc(100% - 72px))}
-.top{position:sticky;top:0;background:#111314f5;backdrop-filter:blur(14px);z-index:5}.top .wrap{min-height:66px}.nav{gap:27px}.nav .nav-cta{background:var(--accent);color:#25190b;padding:7px 16px;border-radius:6px;font-weight:760}.nav .nav-cta:hover{color:#25190b;background:#ffce83}
-.mark{border-radius:4px;width:29px;height:25px}.hero-shell{overflow:hidden;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 68% 45%,#382a19 0%,#1c1b18 34%,transparent 70%)}.hero{grid-template-columns:.8fr 1.2fr;gap:44px;padding:72px 0 63px}.eyebrow{margin:0 0 14px;color:var(--accent);font-size:.875rem;font-weight:700;letter-spacing:.09em}.hero .eyebrow{display:flex;align-items:center;gap:9px}.hero .eyebrow::before{content:"";width:20px;height:2px;background:var(--accent)}h1{font-size:clamp(3.15rem,6.3vw,6rem);letter-spacing:-.065em;margin:0 0 24px}.hero h2{font-size:clamp(1.52rem,2.55vw,2.3rem);margin:0 0 12px;line-height:1.3}.intro{color:var(--muted);max-width:28em;line-height:1.8;margin:0 0 24px}.hero-actions{display:flex;gap:10px;flex-wrap:wrap}.hero-actions .action{padding:12px 18px}.secondary{border:1px solid #626057}.meta{font: .875rem var(--mono);color:var(--muted);margin-top:19px}
-.cockpit{min-width:0;margin:0;border:1px solid #555047;border-radius:22px;padding:10px 10px 12px;background:linear-gradient(165deg,#333331,#171918 65%);box-shadow:0 22px 65px #0009,0 0 60px #ffad3a10,inset 0 1px #ffffff16}
-.screen{isolation:isolate;position:relative;overflow:hidden;min-height:308px;border-radius:13px;border:1px solid #42433a;background:#181f1a}.screen canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-2}.screen::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0e1412ef,#0e14128c 40%,transparent 81%),linear-gradient(0deg,#101411af,transparent 34%);pointer-events:none}.screen-body{padding:23px;display:flex;min-height:308px;flex-direction:column;justify-content:space-between;align-items:flex-start}.screen-label{border:1px solid #fcba6666;background:#161614d9;border-radius:5px;padding:4px 8px;color:#ffd69d;font-size:.875rem}.screen-copy{max-width:82%;padding:8px 0 2px}.screen-copy strong{display:block;font-size:clamp(1.45rem,3vw,2.05rem);line-height:1.3}.screen-copy span{color:#d1d5c7;font-size:.875rem}.mode-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding-top:9px}.mode{border:1px solid transparent;border-radius:7px;background:transparent;color:var(--muted);padding:9px 4px;font:650 .875rem var(--sans);cursor:pointer}.mode:hover{background:#2c2c27;color:var(--ink)}.mode[aria-pressed=true]{color:var(--accent);border-color:#74532e;background:#362a1b}.demo-caption{margin:9px 6px 0;color:#bbb9ab;font-size:.875rem;min-height:2.85em}.schematic-label{color:#cfcbba;font-size:.875rem}
-.content-section,#download{padding:54px 0;border-bottom:1px solid var(--line);scroll-margin-top:65px}.content-section h2,.section-head h2{font-size:clamp(1.8rem,4vw,2.65rem);line-height:1.2;letter-spacing:-.045em;margin:0}.section-head{margin-bottom:23px}.section-head .eyebrow{margin-bottom:9px}.section-intro{margin:11px 0 24px;color:var(--muted)}
-.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.quick article{border-top:2px solid #584631;padding:17px 15px 19px;background:linear-gradient(#222320,#191b1b);border-radius:0 0 9px 9px}.quick h3,.release-grid h3{margin:0 0 7px;font-size:1.075rem}.quick p,.release-grid p{margin:0;color:var(--muted)}.quick a,.release-grid a,.faq a,.footer-links a{color:var(--accent);text-underline-offset:4px}.quick a,.release-grid a{display:inline-block;margin-top:10px;font-size:.9rem}
-.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:23px 0 13px}.filter-buttons{display:flex;gap:6px;flex-wrap:wrap}.filter,.search{border:1px solid #525650;border-radius:6px;background:#1a1d1c;color:var(--ink);font:inherit;padding:8px 12px}.filter{cursor:pointer}.filter[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#31271b}.search-label{display:flex;align-items:center;gap:8px;color:var(--muted)}.search{width:min(230px,100%)}.search::placeholder{color:#a6a69b}
-.table-shell{border:1px solid var(--line);border-radius:11px;overflow:hidden}.compat-table{width:100%;border-collapse:collapse;text-align:left}.compat-table th,.compat-table td{padding:12px 14px;vertical-align:top}.compat-table thead{background:#232625;color:var(--muted);font-size:.9rem}.compat-table tbody tr+tr{border-top:1px solid var(--line)}.compat-table tbody tr:nth-child(even){background:#ffffff04}.compat-table td:last-child{color:var(--muted)}.compat-table td:nth-child(3){white-space:nowrap}.compat-table td:nth-child(2){font-weight:650}.state{color:#d9dacb;font-size:.875rem}.state.test{color:#ffbf7a}.state.good{color:#bce49f}.empty{padding:10px 15px;color:var(--muted)}.compat-note{font-size:.875rem;color:var(--muted);margin:12px 0 0}
-.release-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.release-grid article{padding:17px;background:var(--panel);border:1px solid var(--line);border-radius:9px}.release-grid .version{display:inline-block;margin-bottom:10px}
-.faq{display:grid;grid-template-columns:.62fr 1fr;gap:30px}.faq details{border-top:1px solid var(--line);padding:13px 0}.faq details:last-child{border-bottom:1px solid var(--line)}.faq summary{font-size:1rem;color:var(--ink);font-weight:650}.faq details p{margin:9px 0 0;color:var(--muted)}.foot{border:0;padding:21px 0}.footer-links{display:flex;gap:16px;flex-wrap:wrap}.skip{position:absolute;top:0;left:10px;transform:translateY(-150%);z-index:8;background:var(--accent);color:#111;padding:8px}.skip:focus{transform:none}
-@media(max-width:1050px){.hero{gap:26px}.quick{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:770px){.wrap{width:calc(100% - 36px)}.hero{grid-template-columns:1fr;padding:39px 0 32px;gap:22px}.top .wrap{min-height:60px}.nav{gap:13px}.nav a[data-compact]{display:none}.screen,.screen-body{min-height:224px}.screen-body{padding:15px}.cockpit{border-radius:15px}.content-section,#download{padding:36px 0}.release-grid,.faq{grid-template-columns:1fr}.faq{gap:7px}.compat-table thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}.compat-table,.compat-table tbody,.compat-table tr,.compat-table td{display:block}.compat-table tbody tr{padding:9px 12px;display:grid;grid-template-columns:auto 1fr;gap:3px 9px}.compat-table tbody tr[hidden]{display:none}.compat-table td{padding:0}.compat-table td:nth-child(4){grid-column:1/-1}.compat-table td:nth-child(3){grid-column:1/-1}.search-label{width:100%}.search{flex:1}.mode{font-size:.875rem}.hero h1{margin-bottom:14px}.screen-copy strong{font-size:clamp(1.24rem,5vw,1.5rem)}}
-@media(max-width:410px){.quick{grid-template-columns:1fr}.brand{font-size:1.04rem}.nav{gap:8px}.section-head{align-items:end}.screen-label{font-size:.84rem}}
-.nav .app-icon{display:block;width:34px;height:34px;border-radius:8px;flex:none}@media(max-width:360px){.nav .app-icon{width:29px;height:29px}}
-</style></head><body>
+<meta name="theme-color" content="#0b1017">
+<link rel="stylesheet" href="./site.css">
+<script src="./site.js" defer></script>
+</head>
+<body>
 <a class="skip" href="#main">跳到主要内容</a>
-<header class="top"><div class="wrap"><a class="brand" href="#home">CarWithin</a>
-<nav class="nav" aria-label="主导航"><a data-compact href="#connect">连接方式</a><a href="#compatibility">车型</a><a data-compact href="#faq">常见问题</a><a data-compact href="https://github.com/xmz28/CarWithin">GitHub</a><a class="nav-cta" href="#download">下载</a><img class="app-icon" src="./app-icon.png" width="34" height="34" alt="CarWithin 软件图标"></nav></div></header>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#home"><img src="./app-icon.png" width="32" height="32" alt="">CarWithin</a>
+    <nav aria-label="主导航">
+      <a href="#compatibility">查车型</a>
+      <a class="wide-nav" href="#connect">连接指南</a>
+      <a class="wide-nav" href="https://github.com/xmz28/CarWithin">GitHub</a>
+      <a class="nav-download" href="#download">下载</a>
+    </nav>
+  </div>
+</header>
+
 <main id="main">
-<div class="hero-shell" id="home"><section class="hero wrap" aria-labelledby="title">
-<div><p class="eyebrow">XMZ28 开源项目</p><h1 id="title">CarWithin</h1><h2>让 CarPlay 跑在 iPhone 上<br>也能投到车机和仪表</h2>
-<p class="intro">直接在 iPhone 上操作，也能把画面投到浏览器、兼容无线 CarLife 的车机和部分电动车、摩托车仪表。</p>
-<div class="hero-actions"><a class="action direct" href="#download">下载 iOS / Android</a><a class="action secondary" href="#compatibility">查看车型适配</a></div>
-<p class="meta">v1.0.10　·　AGPL-3.0-only</p></div>
-<figure class="cockpit" aria-label="iOS 输出方式示意">
-<div class="screen"><canvas id="route-map" aria-hidden="true"></canvas><div class="screen-body" aria-live="polite"><span class="screen-label">连接示意</span><div class="screen-copy"><span id="mode-name"></span><strong id="mode-heading"></strong><span id="mode-device"></span></div></div></div>
-<div class="mode-buttons" role="group" aria-label="切换 iOS 连接方式"><button class="mode" type="button" aria-pressed="true">本机 CarPlay</button><button class="mode" type="button" aria-pressed="false">浏览器投屏</button><button class="mode" type="button" aria-pressed="false">无线 CarLife</button><button class="mode" type="button" aria-pressed="false">兼容仪表</button></div>
-<figcaption class="demo-caption" id="mode-description" aria-live="polite"></figcaption></figure>
-</section></div>
-<div class="wrap">
-<section id="download" aria-labelledby="download-title">
-<div class="section-head"><div><p class="eyebrow">从 GitHub Releases 获取</p><h2 id="download-title">下载 CarWithin</h2></div><a href="https://github.com/xmz28/CarWithin/releases">所有版本</a></div>
-<div class="cards">
-<article class="card">
-<header><div><h3>iOS / iPadOS</h3><p class="require">iOS / iPadOS 16.0 或更新版本</p></div><span class="version">v1.0.10</span></header>
-<p class="filename">CarWithin-1.0.10-unsigned.ipa</p>
-<p class="install">未签名 IPA，下载后需自行签名。覆盖安装请沿用原有 Bundle ID 和兼容的签名方式。</p>
-<div class="actions"><a class="action direct" href="https://github.com/xmz28/CarWithin/releases/download/v1.0.10/CarWithin-1.0.10-unsigned.ipa" aria-label="从 GitHub 下载 iOS IPA">GitHub 下载 IPA</a><span class="action mirror" data-mirror="ios">夸克备用下载 · 待开通</span></div>
-<details class="digest"><summary>查看 SHA-256</summary><code class="hash">6c8965500f42f71f355fc4d790f7b5bb9443898c1ed4b08b493de42064e40bf7</code><button class="copy" type="button">复制校验值</button><span class="copy-status" aria-live="polite"></span></details>
-</article>
-<article class="card">
-<header><div><h3>Android</h3><p class="require">Android 8.0 或更新版本</p></div><span class="version">v1.0.10</span></header>
-<p class="filename">CarWithin-Android-1.0.10.apk</p>
-<p class="install">下载 APK 后按系统提示安装。同机 CarLife 需要手机具备兼容的车联组件。</p>
-<div class="actions"><a class="action direct" href="https://github.com/xmz28/CarWithin/releases/download/android-v1.0.10/CarWithin-Android-1.0.10.apk" aria-label="从 GitHub 下载 Android APK">GitHub 下载 APK</a><span class="action mirror" data-mirror="android">夸克备用下载 · 待开通</span></div>
-<details class="digest"><summary>查看 SHA-256</summary><code class="hash">1a469bcfd9b8b7d7f113bc2abd7af833b0844943a82a9bec43284ca61bf92bbb</code><button class="copy" type="button">复制校验值</button><span class="copy-status" aria-live="polite"></span></details>
-</article>
-</div>
-<p class="mirror-note">夸克镜像开通后会标明推广链接。镜像将与 GitHub 附件保持一致。</p>
-</section>
+  <section class="hero" id="home" aria-labelledby="title">
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <h1 id="title">在 iPhone 上运行 CarPlay<span>也能投到兼容的屏幕</span></h1>
+        <p>在手机上直接操作，或把画面投到浏览器、支持无线 CarLife 的车机，以及部分电动车和摩托车仪表。</p>
+        <div class="actions">
+          <a class="button primary" href="#download">下载 CarWithin</a>
+          <a class="button secondary" href="#compatibility">查我的车型</a>
+        </div>
+      </div>
+      <figure class="hero-preview">
+        <img src="./assets/carplay-preview.jpg" width="1440" height="970" fetchpriority="high" alt="CarPlay 界面，左侧是应用栏，右侧显示天气">
+        <figcaption>iPhone 上的本机 CarPlay 实际画面</figcaption>
+      </figure>
+    </div>
+  </section>
 
-<section class="content-section" id="connect" aria-labelledby="connect-title">
-<div class="section-head"><div><p class="eyebrow">iOS 连接指南</p><h2 id="connect-title">选一块屏，开始连接</h2></div></div>
-<div class="quick"><article><h3>本机 CarPlay</h3><p>打开 CarWithin，在「Wi-Fi 与网络」保存当前 Wi-Fi 信息，然后点「启动 CarPlay」。</p><a href="https://github.com/xmz28/CarWithin/blob/main/README.md#快速开始">查看项目指南</a></article><article><h3>浏览器投屏</h3><p>在「当前输出」选择「浏览器」，打开局域网接收页。两台设备加入同一 Wi-Fi，再在接收设备打开 App 显示的地址。</p><a href="https://github.com/xmz28/CarWithin/blob/main/README.md#快速开始">查看项目指南</a></article><article><h3>无线 CarLife</h3><p>让 iPhone 和车机接入同一 Wi-Fi，在 CarWithin 选择 CarLife，打开车机上的 CarLife，再启动本机 CarPlay。</p><a href="https://github.com/xmz28/CarWithin/blob/main/README.md#快速开始">查看项目指南</a></article><article><h3>兼容仪表</h3><p>在「当前输出」选择对应仪表。需要蓝牙唤醒的车辆先配对，再按当前档位的连接说明操作。</p><a href="https://github.com/xmz28/CarWithin/blob/main/README.md#其他输出方式">查看仪表说明</a></article></div>
-<p class="compat-note">Android 的同机 CarLife 依赖手机自带的兼容车联组件。 <a href="https://github.com/xmz28/CarWithin/tree/main/android">Android 安装与仪表说明</a></p>
-</section>
-<section class="content-section" id="compatibility" aria-labelledby="compat-title">
-<div class="section-head"><div><p class="eyebrow">仪表适配</p><h2 id="compat-title">查你的车型和仪表</h2></div><a href="https://github.com/xmz28/CarWithin/issues">车型反馈</a></div>
-<p class="section-intro">以下是项目发布记录中的部分条目。先核对车型、仪表尺寸和固件，实验档的验证进度以对应发布说明为准。</p>
-<div class="controls"><div class="filter-buttons" role="group" aria-label="按适配状态筛选"><button type="button" class="filter" data-filter="" aria-pressed="true">全部</button><button type="button" class="filter" data-filter="已验证" aria-pressed="false">已有实车记录</button><button type="button" class="filter" data-filter="已有适配" aria-pressed="false">已有适配</button><button type="button" class="filter" data-filter="实验" aria-pressed="false">实验档</button></div>
-<label class="search-label" for="model-search">搜索<input class="search" id="model-search" type="search" placeholder="例如 AE6 Pro 或 九号"></label></div>
-<div class="table-shell"><table class="compat-table" aria-labelledby="compat-title"><thead><tr><th scope="col">品牌</th><th scope="col">车型 / 仪表</th><th scope="col">状态</th><th scope="col">验证与版本说明</th></tr></thead>
-<tbody><tr data-status="已验证"><td>九号</td><td>4.3 寸、5 寸</td><td><span class="state good">实车验证</span></td><td>1.0.9 已验证离车后自动恢复投屏。4.3／5／7 寸分别保存配对记录。</td></tr><tr data-status="已验证"><td>凯越</td><td>800X 硬汉</td><td><span class="state good">实车出画</span></td><td>1.0.9 新增 592×800 竖屏 H.264 档，贡献者已用公开版复测出画。</td></tr><tr data-status="已验证"><td>本田</td><td>NS150LA、NS125LA ABS 5 寸 TFT</td><td><span class="state good">实车出画</span></td><td>1.0.7 已有贡献者实车出画记录。</td></tr><tr data-status="已有适配"><td>极核</td><td>AE6 Pro</td><td><span class="state ">已有适配</span></td><td>1.0.10 新增仪表档位，支持仪表按键透传。</td></tr><tr data-status="已有适配"><td>张雪</td><td>820R</td><td><span class="state ">已有适配</span></td><td>1.0.10 新增仪表档位。</td></tr><tr data-status="实验"><td>凯越</td><td>450RR 曼岛Ⅱ</td><td><span class="state test">实验档</span></td><td>1.0.10 改善 H.264 档断线恢复。</td></tr><tr data-status="实验"><td>五羊本田</td><td>NWG150</td><td><span class="state test">实验档</span></td><td>1.0.10 通过手机兼容性检查，待实车长测。</td></tr><tr data-status="实验"><td>豪爵</td><td>UFR150 VVL</td><td><span class="state test">实验档</span></td><td>1.0.10 通过手机兼容性检查，待实车长测。</td></tr><tr data-status="实验"><td>首驱</td><td>4.3 寸、5 寸、6.2 寸</td><td><span class="state test">实验档</span></td><td>5 寸提供 H.264 和 JPEG 两个实验档，仍待实车复测。</td></tr></tbody></table><p class="empty" id="model-empty" hidden>没有匹配的记录。试试品牌名，或在 GitHub 搜索车型反馈。</p></div>
-<p class="compat-note" id="model-matches" aria-live="polite">显示 9 条适配记录</p></section>
-<section class="content-section" id="updates" aria-labelledby="update-title"><div class="section-head"><div><p class="eyebrow">版本动态</p><h2 id="update-title">1.0.10 更新了什么</h2></div><a href="https://github.com/xmz28/CarWithin/releases">完整更新日志</a></div>
-<div class="release-grid">
-<article><h3>新增仪表档位</h3><p>新增张雪 820R、极核 AE6 Pro 和两个实验档。极核 AE6 Pro 支持仪表按键透传。</p><a href="https://github.com/xmz28/CarWithin/releases/tag/v1.0.10">iOS 发布说明</a></article>
-<article><h3>断线后恢复投屏</h3><p>改善凯越 450RR 曼岛Ⅱ H.264 档、极核 6.2 寸和春风 5／6.2 寸仪表回连。</p><a href="https://github.com/xmz28/CarWithin/releases/tag/v1.0.10">查看回连更新</a></article>
-<article><h3>Android 版本</h3><p>公开版已安装用户可从「设置 → 关于 → 检查更新」获取此版本。</p><a href="https://github.com/xmz28/CarWithin/releases/tag/android-v1.0.10">Android 发布说明</a></article>
-</div></section>
-<section class="content-section faq" id="faq" aria-labelledby="faq-title"><div><h2 id="faq-title">常见问题</h2><p class="section-intro">安装后遇到问题，可以附上手机系统、仪表型号和固件版本，方便复现。</p></div><div>
-<details><summary>iPhone 下载后怎么安装？</summary><p>下载未签名 IPA，使用你原来的侧载工具签名并安装。覆盖更新时沿用原有 Bundle ID 和兼容的签名配置。iOS 16.x 上的本机 CarPlay、声音和后台行为尚未全面实测。</p></details>
-<details><summary>浏览器打不开，先检查哪里？</summary><p>确认已打开局域网接收页，接收设备和 iPhone 在同一 Wi-Fi，并输入 App 显示的完整地址及端口。首次连接可以先用 HTTP。请在信任的网络中共享。</p></details>
-<details><summary>有画面但没声音怎么办？</summary><p>默认由 iPhone 的扬声器或当前蓝牙设备出声。使用浏览器接收时，可在声音设置切换为随画面传输，重启 CarPlay 后在网页点「开启声音」。</p></details>
-<details><summary>找不到我的车型，怎么提交适配反馈？</summary><p>在 <a href="https://github.com/xmz28/CarWithin/issues">GitHub Issues</a> 先搜索类似车型，再提交车型、仪表尺寸、固件版本、手机系统和复现过程。</p></details>
-</div></section>
-</div></main>
-<footer class="foot"><div class="wrap"><span>CarWithin 由 xmz28 维护，与 Apple 无官方关联。</span><div class="footer-links"><a href="https://github.com/xmz28/CarWithin">源代码</a><a href="https://github.com/xmz28/CarWithin#readme">项目文档</a><a href="https://github.com/xmz28/CarWithin/issues">问题反馈</a></div></div></footer>
-<script>
-const modeData = [["本机 CarPlay","在 iPhone 上启动和触控","打开 CarWithin，在「Wi-Fi 与网络」保存当前 Wi-Fi 信息，然后点「启动 CarPlay」。","iPhone 本机","本机触控"],["浏览器投屏","同一 Wi-Fi，多一块屏幕","在「当前输出」选择「浏览器」，打开局域网接收页。两台设备加入同一 Wi-Fi，再在接收设备打开 App 显示的地址。","局域网浏览器","支持触控回传"],["无线 CarLife","连接支持无线 CarLife 的车机","让 iPhone 和车机接入同一 Wi-Fi，在 CarWithin 选择 CarLife，打开车机上的 CarLife，再启动本机 CarPlay。","无线 CarLife 车机","画面与触控"],["兼容仪表","按车型和尺寸选择仪表档位","在「当前输出」选择对应仪表。需要蓝牙唤醒的车辆先配对，再按当前档位的连接说明操作。","电动车 / 摩托车仪表","因车型和固件而异"]];
-const buttons = [...document.querySelectorAll(".mode")];
-const canvas = document.getElementById("route-map");
-const ctx = canvas.getContext("2d");
-let selectedMode = 0;
+  <div class="wrap">
+    <section class="section" id="download" aria-labelledby="download-title">
+      <div class="section-heading">
+        <h2 id="download-title">下载 CarWithin</h2>
+        <a id="updates" class="text-link" href="https://github.com/xmz28/CarWithin/releases">全部版本与更新日志</a>
+      </div>
+      <div class="platforms">
+        <article class="platform">
+          <header class="platform-header">
+            <div><h3>iOS / iPadOS</h3><p>iOS / iPadOS 16.0 或更新版本</p></div>
+            <span class="version">v1.0.10</span>
+          </header>
+          <p>未签名 IPA，下载后需自行签名。覆盖安装请沿用原有 Bundle ID 和兼容的签名方式。</p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/xmz28/CarWithin/releases/download/v1.0.10/CarWithin-1.0.10-unsigned.ipa">下载 iOS IPA</a>
+            <a class="text-link" href="#ios-install">安装说明<span class="visually-hidden">（iOS / iPadOS）</span></a>
+            <a class="text-link" data-mirror="ios" hidden>夸克备用下载 · 推广链接</a>
+          </div>
+          <details class="file-details">
+            <summary>文件详情与 SHA-256</summary>
+            <p>CarWithin-1.0.10-unsigned.ipa</p>
+            <code class="hash">6c8965500f42f71f355fc4d790f7b5bb9443898c1ed4b08b493de42064e40bf7</code>
+            <button class="copy" type="button">复制校验值</button>
+            <span class="copy-status" role="status"></span>
+          </details>
+        </article>
+        <article class="platform">
+          <header class="platform-header">
+            <div><h3>Android</h3><p>Android 8.0 或更新版本</p></div>
+            <span class="version">v1.0.10</span>
+          </header>
+          <p>下载 APK 后按系统提示安装。同机 CarLife 需要手机具备兼容的车联组件。</p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/xmz28/CarWithin/releases/download/android-v1.0.10/CarWithin-Android-1.0.10.apk">下载 Android APK</a>
+            <a class="text-link" href="https://github.com/xmz28/CarWithin/tree/main/android">安装说明<span class="visually-hidden">（Android）</span></a>
+            <a class="text-link" data-mirror="android" hidden>夸克备用下载 · 推广链接</a>
+          </div>
+          <details class="file-details">
+            <summary>文件详情与 SHA-256</summary>
+            <p>CarWithin-Android-1.0.10.apk</p>
+            <code class="hash">1a469bcfd9b8b7d7f113bc2abd7af833b0844943a82a9bec43284ca61bf92bbb</code>
+            <button class="copy" type="button">复制校验值</button>
+            <span class="copy-status" role="status"></span>
+          </details>
+        </article>
+      </div>
+    </section>
 
-function drawMap() {
-  if (!ctx) return;
-  const width = canvas.clientWidth;
-  const height = canvas.clientHeight;
-  if (!width || !height) return;
-  const scale = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.round(width * scale);
-  canvas.height = Math.round(height * scale);
-  ctx.setTransform(canvas.width / 640, 0, 0, canvas.height / 340, 0, 0);
-  ctx.fillStyle = "#19211c";
-  ctx.fillRect(0, 0, 640, 340);
+    <section class="section" id="compatibility" aria-labelledby="compat-title">
+      <div class="section-heading">
+        <h2 id="compat-title">查你的车型和仪表</h2>
+        <a class="text-link" href="https://github.com/xmz28/CarWithin/issues">车型反馈</a>
+      </div>
+      <p class="section-intro">以下是部分适配记录。请同时核对仪表尺寸和固件版本。</p>
+      <div class="model-controls">
+        <label for="model-search">搜索车型</label>
+        <input class="search" id="model-search" type="search" placeholder="输入品牌、车型或仪表尺寸">
+        <div class="filters" role="group" aria-label="按适配状态筛选">
+          <button type="button" class="filter" data-filter="" aria-pressed="true">全部</button>
+          <button type="button" class="filter" data-filter="已验证" aria-pressed="false">已有实车记录</button>
+          <button type="button" class="filter" data-filter="已有适配" aria-pressed="false">已有适配</button>
+          <button type="button" class="filter" data-filter="实验" aria-pressed="false">实验档</button>
+        </div>
+      </div>
+      <p class="model-count" id="model-matches" role="status">显示 9 条适配记录</p>
+      <ul class="model-list" aria-label="仪表适配结果" role="list">
+        <li class="model" data-status="已验证">
+          <div class="model-name"><span class="model-brand">九号</span><strong>4.3 寸、5 寸</strong></div>
+          <span class="state good">实车验证</span>
+          <details class="model-details"><summary>验证与版本说明</summary><p>1.0.9 已验证离车后自动恢复投屏。4.3／5／7 寸分别保存配对记录。</p></details>
+        </li>
+        <li class="model" data-status="已验证">
+          <div class="model-name"><span class="model-brand">凯越</span><strong>800X 硬汉</strong></div>
+          <span class="state good">实车出画</span>
+          <details class="model-details"><summary>验证与版本说明</summary><p>1.0.9 新增 592×800 竖屏 H.264 档，贡献者已用公开版复测出画。</p></details>
+        </li>
+        <li class="model" data-status="已验证">
+          <div class="model-name"><span class="model-brand">本田</span><strong>NS150LA、NS125LA ABS 5 寸 TFT</strong></div>
+          <span class="state good">实车出画</span>
+          <details class="model-details"><summary>验证与版本说明</summary><p>1.0.7 已有贡献者实车出画记录。</p></details>
+        </li>
+        <li class="model" data-status="已有适配">
+          <div class="model-name"><span class="model-brand">极核</span><strong>AE6 Pro</strong></div>
+          <span class="state">已有适配</span>
+          <details class="model-details"><summary>验证与版本说明</summary><p>1.0.10 新增仪表档位，支持仪表按键透传。</p></details>
+        </li>
+        <li class="model" data-status="已有适配">
+          <div class="model-name"><span class="model-brand">张雪</span><strong>820R</strong></div>
+          <span class="state">已有适配</span>
+          <details class="model-details"><summary>验证与版本说明</summary><p>1.0.10 新增仪表档位。</p></details>
+        </li>
+        <li class="model" data-status="实验">
+          <div class="model-name"><span class="model-brand">凯越</span><strong>450RR 曼岛Ⅱ</strong></div>
+          <span class="state test">实验档</span>
+          <details class="model-details"><summary>验证与版本说明</summary><p>1.0.10 改善 H.264 档断线恢复。</p></details>
+        </li>
+        <li class="model" data-status="实验">
+          <div class="model-name"><span class="model-brand">五羊本田</span><strong>NWG150</strong></div>
+          <span class="state test">实验档</span>
+          <details class="model-details"><summary>验证与版本说明</summary><p>1.0.10 通过手机兼容性检查，待实车长测。</p></details>
+        </li>
+        <li class="model" data-status="实验">
+          <div class="model-name"><span class="model-brand">豪爵</span><strong>UFR150 VVL</strong></div>
+          <span class="state test">实验档</span>
+          <details class="model-details"><summary>验证与版本说明</summary><p>1.0.10 通过手机兼容性检查，待实车长测。</p></details>
+        </li>
+        <li class="model" data-status="实验">
+          <div class="model-name"><span class="model-brand">首驱</span><strong>4.3 寸、5 寸、6.2 寸</strong></div>
+          <span class="state test">实验档</span>
+          <details class="model-details"><summary>验证与版本说明</summary><p>5 寸提供 H.264 和 JPEG 两个实验档，仍待实车复测。</p></details>
+        </li>
+      </ul>
+      <p class="empty" id="model-empty" hidden>没有匹配的记录。试试较短的关键词，或<a class="text-link" href="https://github.com/xmz28/CarWithin/issues">在 GitHub 查找车型反馈</a>。</p>
+    </section>
 
-  // An illustrative street grid, with no real locations or map data.
-  let seed = 427;
-  const random = () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
-  function line(points, color, weight) {
-    ctx.beginPath();
-    ctx.moveTo(...points[0]);
-    for (const point of points.slice(1)) ctx.lineTo(...point);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = weight;
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
-    ctx.stroke();
-  }
-  ctx.save();
-  ctx.translate(360, 165);
-  ctx.rotate(-0.32);
-  for (let x = -430; x <= 430; x += 23) {
-    for (let y = -255; y <= 255; y += 18) {
-      ctx.fillStyle = random() > .76 ? "#2d3426" : "#242d24";
-      ctx.fillRect(x + 2, y + 2, 20 - random() * 3, 14);
-    }
-    line([[x, -300], [x, 280]], "#4d5541", x % 3 === 0 ? 1.5 : .65);
-  }
-  for (let y = -255; y <= 255; y += 18) {
-    line([[-460, y], [420, y]], "#46513d", y % 4 === 1 ? 1.6 : .65);
-  }
-  ctx.restore();
+    <section class="section" id="connect" aria-labelledby="connect-title">
+      <div class="section-heading"><h2 id="connect-title">iOS 连接指南</h2></div>
+      <div class="guides">
+        <article>
+          <h3>本机 CarPlay</h3>
+          <p>打开 CarWithin，在「Wi-Fi 与网络」保存当前 Wi-Fi 信息，然后点「启动 CarPlay」。</p>
+          <a href="https://github.com/xmz28/CarWithin/blob/main/README.md#快速开始">本机 CarPlay 使用指南</a>
+        </article>
+        <article>
+          <h3>浏览器投屏</h3>
+          <p>在「当前输出」选择「浏览器」，打开局域网接收页。两台设备加入同一 Wi-Fi，再在接收设备打开 App 显示的地址。</p>
+          <a href="https://github.com/xmz28/CarWithin/blob/main/README.md#快速开始">浏览器投屏使用指南</a>
+        </article>
+        <article>
+          <h3>无线 CarLife</h3>
+          <p>让 iPhone 和车机接入同一 Wi-Fi，在 CarWithin 选择 CarLife，打开车机上的 CarLife，再启动本机 CarPlay。</p>
+          <a href="https://github.com/xmz28/CarWithin/blob/main/README.md#快速开始">无线 CarLife 使用指南</a>
+        </article>
+        <article>
+          <h3>兼容仪表</h3>
+          <p>在「当前输出」选择对应仪表。需要蓝牙唤醒的车辆先配对，再按当前档位的连接说明操作。</p>
+          <a href="https://github.com/xmz28/CarWithin/blob/main/README.md#其他输出方式">查看仪表说明</a>
+        </article>
+      </div>
+      <p class="section-intro android-guide">Android 的同机 CarLife 依赖手机自带的兼容车联组件。 <a href="https://github.com/xmz28/CarWithin/tree/main/android">Android 安装与仪表说明</a></p>
+    </section>
 
-  line([[660, 2],[578, 79],[586, 115],[540, 162],[535, 208],[595, 259],[580, 303],[535, 351]], "#253e40", 29);
-  line([[660, 2],[578, 79],[586, 115],[540, 162],[535, 208],[595, 259],[580, 303],[535, 351]], "#304b47", 13);
-  line([[160, 302],[264, 246],[352, 224],[408, 181],[484, 177],[562, 119],[640, 106]], "#777055", 3);
+    <section class="section faq" id="faq" aria-labelledby="faq-title">
+      <div><h2 id="faq-title">常见问题</h2><p class="section-intro">安装后遇到问题，可以附上手机系统、仪表型号和固件版本，方便复现。</p></div>
+      <div>
+        <details id="ios-install"><summary>iPhone 下载后怎么安装？</summary><p>下载未签名 IPA，使用你原来的侧载工具签名并安装。覆盖更新时沿用原有 Bundle ID 和兼容的签名配置。iOS 16.x 上的本机 CarPlay、声音和后台行为尚未全面实测。</p></details>
+        <details><summary>浏览器打不开，先检查哪里？</summary><p>确认已打开局域网接收页，接收设备和 iPhone 在同一 Wi-Fi，并输入 App 显示的完整地址及端口。首次连接可以先用 HTTP。请在信任的网络中共享。</p></details>
+        <details><summary>有画面但没声音怎么办？</summary><p>默认由 iPhone 的扬声器或当前蓝牙设备出声。使用浏览器接收时，可在声音设置切换为随画面传输，重启 CarPlay 后在网页点「开启声音」。</p></details>
+        <details><summary>找不到我的车型，怎么提交适配反馈？</summary><p>在 <a href="https://github.com/xmz28/CarWithin/issues">GitHub Issues</a> 先搜索类似车型，再提交车型、仪表尺寸、固件版本、手机系统和复现过程。</p></details>
+      </div>
+    </section>
 
-  const routes = [
-    [[270,310],[336,270],[350,223],[412,205],[436,157],[486,134],[511,90]],
-    [[256,295],[329,268],[368,251],[425,251],[466,230],[491,195],[559,161]],
-    [[282,308],[345,292],[414,253],[461,247],[487,206],[467,165],[498,106],[553,83]],
-    [[250,308],[328,288],[355,249],[394,232],[433,183],[470,164],[515,166],[561,118]]
-  ];
-  const route = routes[selectedMode];
-  line(route, "#ffb44940", 18);
-  line(route, "#191c16", 9);
-  line(route, "#ffc162", 5);
-  const [endX,endY] = route.at(-1);
-  ctx.beginPath();
-  ctx.arc(endX,endY,9,0,Math.PI*2);
-  ctx.fillStyle = "#ffc162";
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(endX,endY,3,0,Math.PI*2);
-  ctx.fillStyle = "#352518";
-  ctx.fill();
-}
-function selectMode(index) {
-  selectedMode = index;
-  const [name, heading, description, device, detail] = modeData[index];
-  document.getElementById("mode-name").textContent = name;
-  document.getElementById("mode-heading").textContent = heading;
-  document.getElementById("mode-description").textContent = description;
-  document.getElementById("mode-device").textContent = device + " · " + detail;
-  buttons.forEach((button, buttonIndex) => button.setAttribute("aria-pressed", buttonIndex === index));
-  drawMap();
-}
-buttons.forEach((button, index) => button.addEventListener("click", () => selectMode(index)));
-selectMode(0);
-if ("ResizeObserver" in window) new ResizeObserver(drawMap).observe(canvas);
-else window.addEventListener("resize", drawMap);
+  </div>
+</main>
 
-const filterButtons = [...document.querySelectorAll(".filter")];
-const search = document.getElementById("model-search");
-const rows = [...document.querySelectorAll(".compat-table tbody tr")];
-let statusFilter = "";
-function normalize(value) {
-  return value.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
-}
-function filterModels() {
-  let matches = 0;
-  for (const row of rows) {
-    const matchesQuery = normalize(row.textContent).includes(normalize(search.value));
-    row.hidden = !matchesQuery || (!!statusFilter && row.dataset.status !== statusFilter);
-    if (!row.hidden) matches++;
-  }
-  document.getElementById("model-matches").textContent = "显示 " + matches + " 条适配记录";
-  document.getElementById("model-empty").hidden = matches !== 0;
-}
-search.addEventListener("input", filterModels);
-filterButtons.forEach(button => button.addEventListener("click", () => {
-  statusFilter = button.dataset.filter;
-  filterButtons.forEach(item => item.setAttribute("aria-pressed", item === button));
-  filterModels();
-}));
-
-
-  // Paste the approved promotion links here when the mirrors are ready.
-  const quarkMirrors = { ios: "", android: "" };
-  for (const label of document.querySelectorAll("[data-mirror]")) {
-    const url = quarkMirrors[label.dataset.mirror];
-    if (!url) continue;
-    const link = document.createElement("a");
-    link.className = label.className;
-    link.href = url;
-    link.textContent = "夸克备用下载 · 推广链接";
-    label.replaceWith(link);
-  }
-
-  for (const button of document.querySelectorAll(".copy")) {
-    button.addEventListener("click", async () => {
-      const hash = button.parentElement.querySelector(".hash");
-      const status = button.nextElementSibling;
-      try {
-        await navigator.clipboard.writeText(hash.textContent);
-        status.textContent = "已复制";
-      } catch {
-        const range = document.createRange();
-        range.selectNodeContents(hash);
-        const selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-        status.textContent = "已选中，请手动复制";
-      }
-    });
-  }
-</script></body></html>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <span>CarWithin 由 xmz28 维护，与 Apple 无官方关联。</span>
+    <nav aria-label="项目链接">
+      <a href="https://github.com/xmz28/CarWithin">源代码</a>
+      <a href="https://github.com/xmz28/CarWithin/blob/main/LICENSE">AGPL-3.0</a>
+      <a href="https://github.com/xmz28/CarWithin#readme">项目文档</a>
+      <a href="https://github.com/xmz28/CarWithin/issues">问题反馈</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
