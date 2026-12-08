@@ -226,3 +226,30 @@ nav a:hover, .text-link:hover { color: var(--accent-hover); }
   .filters { gap: .35rem; }
   .filter { padding-inline: .43rem; font-size: .875rem; }
 }
+
+.support-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+.support-grid article {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: .85rem;
+  padding: 1rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  text-align: center;
+}
+.support-grid img {
+  display: block;
+  width: min(100%, 200px);
+  aspect-ratio: 1;
+  height: auto;
+  object-fit: contain;
+  background: white;
+}
+.support-grid a { color: var(--blue); }
