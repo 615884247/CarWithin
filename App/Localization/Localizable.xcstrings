@@ -25329,6 +25329,499 @@
           }
         }
       }
+    },
+    "0 字节": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 bytes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 字节"
+          }
+        }
+      }
+    },
+    "{1} 个文件": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{1} file(s)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{1} 个文件"
+          }
+        }
+      }
+    },
+    "一键清理日志": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Stored Logs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一键清理日志"
+          }
+        }
+      }
+    },
+    "分享": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享"
+          }
+        }
+      }
+    },
+    "分享全部日志（{1} 个文件）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share All Logs ({1} files)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享全部日志（{1} 个文件）"
+          }
+        }
+      }
+    },
+    "分享当前文件（{1}）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share Current File ({1})"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享当前文件（{1}）"
+          }
+        }
+      }
+    },
+    "分享日志": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share Logs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享日志"
+          }
+        }
+      }
+    },
+    "已开启": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enabled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开启"
+          }
+        }
+      }
+    },
+    "已清理": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleared"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已清理"
+          }
+        }
+      }
+    },
+    "已清空全部存储日志。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All stored diagnostic logs have been deleted."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已清空全部存储日志。"
+          }
+        }
+      }
+    },
+    "开启后，运行日志将完整保留到存储，可在 iOS「文件」App（我的 iPhone › CarWithin › Diagnostics）中访问，也可在软件内查看并拉起分享。关闭后，日志不保留到存储。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When enabled, complete runtime logs are saved to storage and can be accessed in the iOS Files app (On My iPhone > CarWithin > Diagnostics), or viewed and shared in-app. When disabled, logs are not saved to storage."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启后，运行日志将完整保留到存储，可在 iOS「文件」App（我的 iPhone › CarWithin › Diagnostics）中访问，也可在软件内查看并拉起分享。关闭后，日志不保留到存储。"
+          }
+        }
+      }
+    },
+    "当前没有可导出的日志。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are currently no logs to export."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前没有可导出的日志。"
+          }
+        }
+      }
+    },
+    "文件共 {1}，界面仅预览末尾部分；点击右上角「分享」或在 iOS「文件」App 中可查看完整日志。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File size is {1}; showing the tail preview only. Tap Share or open in the iOS Files app to view the full log."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件共 {1}，界面仅预览末尾部分；点击右上角「分享」或在 iOS「文件」App 中可查看完整日志。"
+          }
+        }
+      }
+    },
+    "无法读取日志文件。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to read the log file."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取日志文件。"
+          }
+        }
+      }
+    },
+    "日志存储": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log Storage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日志存储"
+          }
+        }
+      }
+    },
+    "日志存储占用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log Storage Usage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日志存储占用"
+          }
+        }
+      }
+    },
+    "暂无已存储的日志": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Stored Logs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无已存储的日志"
+          }
+        }
+      }
+    },
+    "暂无已存储的日志。\n开启「调试模式」后，运行日志将完整保留到存储，并可在此查看或分享。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No stored logs yet.\nEnable Debug Mode to save complete runtime logs to storage for viewing and sharing here."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无已存储的日志。\n开启「调试模式」后，运行日志将完整保留到存储，并可在此查看或分享。"
+          }
+        }
+      }
+    },
+    "暂无文件": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无文件"
+          }
+        }
+      }
+    },
+    "暂无日志": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Logs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无日志"
+          }
+        }
+      }
+    },
+    "最近 200 条（调试模式已关闭，日志不保留到存储），不含 Wi-Fi 密码和 MFi 私钥。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest 200 entries (Debug Mode is disabled; logs are not saved to storage). Excludes Wi-Fi passwords and MFi private keys."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近 200 条（调试模式已关闭，日志不保留到存储），不含 Wi-Fi 密码和 MFi 私钥。"
+          }
+        }
+      }
+    },
+    "最近 200 条（调试模式已开启，完整日志正在保留到存储），不含 Wi-Fi 密码和 MFi 私钥。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest 200 entries (Debug Mode is enabled; full logs are being saved to storage). Excludes Wi-Fi passwords and MFi private keys."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近 200 条（调试模式已开启，完整日志正在保留到存储），不含 Wi-Fi 密码和 MFi 私钥。"
+          }
+        }
+      }
+    },
+    "查看日志": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View Logs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看日志"
+          }
+        }
+      }
+    },
+    "清理将删除已保留在存储中的全部日志文件。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clearing removes all log files saved in storage."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理将删除已保留在存储中的全部日志文件。"
+          }
+        }
+      }
+    },
+    "请先开启「调试模式」并运行后再分享，或在「日志」页面复制当前会话日志。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable Debug Mode and capture logs first, or copy the current session logs from the Logs page."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先开启「调试模式」并运行后再分享，或在「日志」页面复制当前会话日志。"
+          }
+        }
+      }
+    },
+    "调试模式": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Debug Mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调试模式"
+          }
+        }
+      }
+    },
+    "调试模式已关闭，后续日志不保留至存储": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Debug Mode disabled; subsequent logs will not be saved to storage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调试模式已关闭，后续日志不保留至存储"
+          }
+        }
+      }
+    },
+    "调试模式已开启": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Debug Mode Enabled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调试模式已开启"
+          }
+        }
+      }
+    },
+    "调试模式已开启，日志将完整保留至存储": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Debug Mode enabled; logs will be saved in full to storage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调试模式已开启，日志将完整保留至存储"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
