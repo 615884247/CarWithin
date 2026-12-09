@@ -17,6 +17,7 @@ struct CfmotoProfile {
     let width: Int; let height: Int; let fps: Int; let bitrate: Int; let label: String
     var discoversEasyConn = false
     var pxcVariant: PxcConnection.Variant = .standard
+    var acknowledgesChannelAuth = false
     var acknowledgesInstrumentLog = false
     var requiresFreshVideoAfterCodecFailure = false
     var packageOverride: String? = nil
@@ -73,6 +74,9 @@ final class ThinkerRideBLE {
         let nwg = MotorcycleProfile.wuyangNWG150.pxcProfile
         try expect(nwg.width == 1024 && nwg.height == 600 && nwg.pxcVariant == .ns150la && nwg.discoversEasyConn,
                    "NWG150 uses its instrument canvas and the handshake tested on the vehicle")
+        try expect(MotorcycleProfile.allCases.filter { $0.pxcProfile.acknowledgesChannelAuth }
+                   == [.ns150gx25, .wuyangNWG150],
+                   "only presets that require the channel authentication acknowledgement enable it")
         try expect(MotorcycleProfile.allCases.filter { $0.pxcProfile.acknowledgesInstrumentLog } == [.wuyangNWG150],
                    "NWG150-only acknowledgement is isolated from other presets")
         try expect(nwg.requiresFreshVideoAfterCodecFailure, "NWG150 resumes projection from a fresh frame")
