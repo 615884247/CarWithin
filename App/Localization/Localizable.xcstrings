@@ -1,6 +1,28 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "五羊本田 NWT150 Pro（2025 款）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wuyang Honda NWT150 Pro (2025)"
+          }
+        }
+      }
+    },
+    "停车后打开仪表的手机互联页面，让 iPhone 连接仪表 Wi-Fi。结束五羊本田 App 的投屏后，启动 CarPlay。仪表 IP 可留空自动查找，或填写同网段内的实际 IP。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Park the motorcycle and open Phone Link on the dashboard. Join the dashboard Wi-Fi on iPhone. Stop projection in the Wuyang Honda app before starting CarPlay. Leave Dashboard IP blank for automatic discovery, or enter the dashboard address on the same subnet."
+          }
+        }
+      }
+    },
   "可将触发条件改为「无线局域网」，选定车辆 Wi-Fi，再添加 CarWithin 的「启动本机 CarPlay」。动作会沿用 App 当前选中的输出档位。": {
     "extractionState": "manual",
     "localizations": {
