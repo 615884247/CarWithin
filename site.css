@@ -158,13 +158,33 @@ nav a:hover, .text-link:hover { color: var(--accent-hover); }
 .model-list { list-style: none; margin: 0; padding: 0; }
 .model {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 7.6rem minmax(12rem, .85fr);
+  grid-template-columns: minmax(0, 1.35fr) 6.4rem minmax(13rem, .9fr);
   align-items: start;
-  gap: .5rem 1.3rem;
+  gap: .65rem 1.25rem;
   border-top: 1px solid var(--border);
-  padding: .85rem .35rem;
+  padding: 1rem .35rem;
 }
+.model-main { display: grid; gap: .5rem; }
 .model-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .65rem; }
+.model-meta {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .3rem .9rem;
+  font-size: .85rem;
+}
+.model-meta div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem; }
+.model-meta dt {
+  color: var(--muted);
+  font-size: .78rem;
+  padding: .05rem .38rem;
+  border-radius: 4px;
+  background: var(--field);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.model-meta dd { margin: 0; color: var(--muted); }
+.model-meta code { color: var(--text); font-size: .82rem; }
 .model-brand, .model-details p { color: var(--muted); }
 .model-details { font-size: .9rem; }
 .model-details p { margin-top: .35rem; }
@@ -217,6 +237,7 @@ nav a:hover, .text-link:hover { color: var(--accent-hover); }
   .faq { gap: .6rem; }
   .model { grid-template-columns: minmax(0, 1fr) auto; gap: .65rem; }
   .model-name { display: grid; }
+  .model-meta { grid-template-columns: minmax(0, 1fr); }
   .model-details { grid-column: 1 / -1; }
   .model-details summary, .file-details summary { display: list-item; padding-block: .55rem; }
   .filter { padding-inline: .6rem; }
@@ -253,3 +274,35 @@ nav a:hover, .text-link:hover { color: var(--accent-hover); }
   background: white;
 }
 .support-grid a { color: var(--blue); }
+
+/* 2026-12 流程条、分步教程与排障 */
+html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+.flow { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; counter-reset: none; }
+.flow li { position: relative; display: grid; align-content: start; gap: .5rem; padding: 1.25rem; border-radius: 16px; background: var(--panel); border: 1px solid var(--border); }
+.flow li:not(:last-child)::after { content: "\2192"; position: absolute; right: -.95rem; top: 1.4rem; z-index: 1; color: var(--accent); font-size: 1.2rem; }
+.flow-no { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; color: var(--on-accent); background: var(--accent); font-weight: 750; }
+.flow p { color: var(--muted); }
+.flow a, .chooser a strong { color: var(--accent); }
+.chooser { margin-top: 1.5rem; }
+.chooser ul { list-style: none; margin: .85rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
+.chooser a { display: grid; gap: .2rem; height: 100%; padding: .9rem 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--field); text-decoration: none; }
+.chooser a:hover { border-color: var(--accent); }
+.chooser a span { color: var(--muted); font-size: .9rem; }
+.guides.steps { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 1.5rem; }
+.guides ol { margin: .75rem 0; padding-left: 1.3rem; display: grid; gap: .4rem; }
+.guides .need { color: var(--text); }
+.guides .expect { margin-bottom: .5rem; color: var(--accent); }
+.guides .tip { margin-bottom: .75rem; padding: .6rem .8rem; border-left: 3px solid var(--blue); background: var(--field); border-radius: 0 8px 8px 0; font-size: .92rem; }
+.guides article[id], #chooser, #troubleshoot { scroll-margin-top: 1rem; }
+.trouble { margin-top: 1.25rem; }
+.trouble details { padding-block: .95rem; border-bottom: 1px solid var(--border); }
+.trouble summary { font-weight: 650; }
+.trouble details ol { margin: .6rem 0 0; padding-left: 1.3rem; color: var(--muted); display: grid; gap: .35rem; }
+.trouble details p { margin-top: .5rem; color: var(--muted); }
+.report { margin-top: 1.5rem; padding: 1.25rem; border-radius: 16px; background: var(--panel); border: 1px solid var(--border); }
+.report ul { margin: .6rem 0 1rem; padding-left: 1.3rem; color: var(--muted); }
+@media (max-width: 800px) {
+  .flow, .guides.steps { grid-template-columns: minmax(0, 1fr); }
+  .flow li:not(:last-child)::after { content: "\2193"; right: 1.25rem; top: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

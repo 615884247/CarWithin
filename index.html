@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CarWithin · 下载、连接教程与仪表兼容</title><link rel="icon" type="image/png" href="./app-icon.png"><link rel="apple-touch-icon" href="./app-icon.png">
-<meta name="description" content="CarWithin 由 xmz28 维护。查看本机 CarPlay、浏览器投屏、无线 CarLife 和兼容仪表的连接方式，获取 iOS 和 Android 发布包。">
+<meta name="description" content="CarWithin 由 xmz28 维护。三步上手：安装、连接 Wi-Fi、选择输出。查看本机 CarPlay、浏览器投屏、无线 CarLife 和兼容仪表的分步连接教程与排障方法，获取 iOS 和 Android 发布包。">
 <meta name="theme-color" content="#0b1017">
-<link rel="stylesheet" href="./site.css?v=20261208">
-<script src="./site.js" defer></script>
+<link rel="stylesheet" href="./site.css?v=20261210">
+<script src="./site.js?v=20261210" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">跳到主要内容</a>
@@ -16,6 +16,7 @@
     <nav aria-label="主导航">
       <a href="#compatibility">查车型</a>
       <a class="wide-nav" href="#connect">连接指南</a>
+      <a class="wide-nav" href="#troubleshoot">排障</a>
       <a class="wide-nav" href="https://github.com/xmz28/CarWithin">GitHub</a>
       <a class="nav-download" href="#download">下载</a>
     </nav>
@@ -42,6 +43,44 @@
       </figure>
     </div>
   </section>
+
+  <div class="wrap">
+    <section class="section" id="start" aria-labelledby="start-title">
+      <div class="section-heading">
+        <h2 id="start-title">三步开始</h2>
+        <a class="text-link" href="#connect">查看完整连接教程</a>
+      </div>
+      <ol class="flow">
+        <li>
+          <span class="flow-no" aria-hidden="true">1</span>
+          <h3>安装</h3>
+          <p>下载未签名 IPA，用你的侧载工具签名并安装。</p>
+          <a href="#download">去下载</a>
+        </li>
+        <li>
+          <span class="flow-no" aria-hidden="true">2</span>
+          <h3>连上 Wi-Fi 并启动</h3>
+          <p>iPhone 先加入 Wi-Fi（无需联网，仪表可用自身热点）。打开 CarWithin，在「Wi-Fi 与网络」保存网络，点「启动 CarPlay」。</p>
+          <a href="#guide-local">本机 CarPlay 步骤</a>
+        </li>
+        <li>
+          <span class="flow-no" aria-hidden="true">3</span>
+          <h3>选择输出到哪里</h3>
+          <p>在「设置 → 当前输出」选择浏览器、CarLife 或你的仪表，再按对应教程操作。</p>
+          <a href="#chooser">我该选哪个</a>
+        </li>
+      </ol>
+      <div class="chooser" id="chooser">
+        <h3>我想把画面投到……</h3>
+        <ul>
+          <li><a href="#guide-local"><strong>只在 iPhone 上用</strong><span>导航、音乐，可全屏和画中画</span></a></li>
+          <li><a href="#guide-browser"><strong>平板、电脑、车机浏览器</strong><span>同一 Wi-Fi，打开网址即可，支持触控回传</span></a></li>
+          <li><a href="#guide-carlife"><strong>支持无线 CarLife 的车机</strong><span>画面和触控走 CarLife，声音可走蓝牙</span></a></li>
+          <li><a href="#guide-dashboard"><strong>电动车 / 摩托车仪表</strong><span>先到「查车型」确认档位，再看仪表步骤</span></a></li>
+        </ul>
+      </div>
+    </section>
+  </div>
 
   <div class="wrap">
     <section class="section" id="download" aria-labelledby="download-title">
@@ -96,10 +135,10 @@
         <h2 id="compat-title">查你的车型和仪表</h2>
         <a class="text-link" href="https://github.com/xmz28/CarWithin/issues">车型反馈</a>
       </div>
-      <p class="section-intro">以下是部分适配记录。请同时核对仪表尺寸和固件版本。</p>
+      <p class="section-intro">覆盖内置主要档位与外部 <code>.cwprofile</code> 扩展机制，可按品牌、车型、协议或默认 IP 搜索。请同时核对仪表尺寸与固件版本。</p>
       <div class="model-controls">
-        <label for="model-search">搜索车型</label>
-        <input class="search" id="model-search" type="search" placeholder="输入品牌、车型或仪表尺寸">
+        <label for="model-search">搜索车型、协议或默认 IP</label>
+        <input class="search" id="model-search" type="search" placeholder="例如：九号、极核 AE6、800MT-X、192.168.13.1、PXC">
         <div class="filters" role="group" aria-label="按适配状态筛选">
           <button type="button" class="filter" data-filter="" aria-pressed="true">全部</button>
           <button type="button" class="filter" data-filter="已验证" aria-pressed="false">已有实车记录</button>
@@ -107,91 +146,457 @@
           <button type="button" class="filter" data-filter="实验" aria-pressed="false">实验档</button>
         </div>
       </div>
-      <p class="model-count" id="model-matches" role="status">显示 9 条适配记录</p>
-      <ul class="model-list" aria-label="仪表适配结果" role="list">
+      <p class="model-count" id="model-matches" role="status">显示 24 条适配记录</p>
+      <ul class="model-list" id="model-list" aria-label="仪表适配结果" role="list">
+<!-- BEGIN GENERATED_MODELS -->
         <li class="model" data-status="已验证">
-          <div class="model-name"><span class="model-brand">九号</span><strong>4.3 寸、5 寸</strong></div>
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">九号</span><strong>4.3 寸、5 寸仪表</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表 Wi-Fi（UDP）+ 可选蓝牙唤醒</dd></div>
+              <div><dt>默认 IP</dt><dd><code>5寸 192.168.1.1 / 4.3寸 192.168.169.1</code></dd></div>
+              <div><dt>官方 App</dt><dd>蓝牙配对后免官方 App；否则先开 CarWithin 再开九号出行</dd></div>
+              <div><dt>版本</dt><dd>v1.0.9+</dd></div>
+            </dl>
+          </div>
           <span class="state good">实车验证</span>
-          <details class="model-details"><summary>验证与版本说明</summary><p>1.0.9 已验证离车后自动恢复投屏。4.3／5／7 寸分别保存配对记录。</p></details>
+          <details class="model-details"><summary>验证说明与文档</summary><p>已验证锁屏更新与离车后自动恢复投屏；4.3／5／7 寸分别保存配对记录，支持合成 BMS 电池卡片。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/dashboards/README.md#九号-43-寸5-寸与-7-寸仪表">连接步骤</a></p></details>
         </li>
         <li class="model" data-status="已验证">
-          <div class="model-name"><span class="model-brand">凯越</span><strong>800X 硬汉</strong></div>
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">九号</span><strong>7 寸仪表</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表 Wi-Fi（KCP/UDP 5012）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>192.168.1.1</code></dd></div>
+              <div><dt>官方 App</dt><dd>先开 CarWithin，再开九号出行投屏并留后台</dd></div>
+              <div><dt>版本</dt><dd>v1.0.5+</dd></div>
+            </dl>
+          </div>
           <span class="state good">实车出画</span>
-          <details class="model-details"><summary>验证与版本说明</summary><p>1.0.9 新增 592×800 竖屏 H.264 档，贡献者已用公开版复测出画。</p></details>
+          <details class="model-details"><summary>验证说明与文档</summary><p>单台七寸仪表已确认出画，1.0.11 改善回连，支持合成 BMS 电池卡片；长时间运行仍待实测。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/dashboards/README.md#九号-43-寸5-寸与-7-寸仪表">连接步骤</a></p></details>
         </li>
         <li class="model" data-status="已验证">
-          <div class="model-name"><span class="model-brand">本田</span><strong>NS150LA、NS125LA ABS 5 寸 TFT</strong></div>
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">台铃</span><strong>4.3 寸（TL-DASH-V2）</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表 Wi-Fi（PXC JPEG）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>192.168.1.1</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（需退出其他投屏 App）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.5+</dd></div>
+            </dl>
+          </div>
+          <span class="state good">实车验证</span>
+          <details class="model-details"><summary>验证说明与文档</summary><p>480×272 最高 20 FPS，已确认实车出画、锁屏恢复与仪表自动启动。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/dashboards/README.md#台铃-43-寸与-7-寸仪表">连接步骤</a></p></details>
+        </li>
+        <li class="model" data-status="实验">
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">台铃</span><strong>7 寸仪表</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表 Wi-Fi（PXC）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>自动查找 / 192.168.1.1</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（需退出其他投屏 App）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.11+</dd></div>
+            </dl>
+          </div>
+          <span class="state test">实验档</span>
+          <details class="model-details"><summary>验证说明与文档</summary><p>1.0.11 新增独立台铃 7 寸实验档，待实车验证。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/dashboards/README.md#台铃-43-寸与-7-寸仪表">连接步骤</a></p></details>
+        </li>
+        <li class="model" data-status="已验证">
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">极核</span><strong>AE4 MAX2+ 6.2 寸</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表 Wi-Fi（独立原版 PXC H.264）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>自动查找（可改手动）</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（不出画时可用极核 App 辅助唤醒后划掉）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.4+</dd></div>
+            </dl>
+          </div>
+          <span class="state good">实车验证</span>
+          <details class="model-details"><summary>验证说明与文档</summary><p>1024×480 最高 25 FPS，已确认实车出画、锁屏继续更新及 BMS 电池卡片合成。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/dashboards/README.md#极核全系仪表">连接步骤</a></p></details>
+        </li>
+        <li class="model" data-status="已有适配">
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">极核</span><strong>AE6 Pro、AE4i Pro+、AE5i / AE5i Pro（6.2 寸）</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表 Wi-Fi（PXC H.264 2048×968 协商）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>自动查找（可改手动）</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（退出极核官方投屏）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.10+</dd></div>
+            </dl>
+          </div>
+          <span class="state">已有适配</span>
+          <details class="model-details"><summary>验证说明与文档</summary><p>AE6 Pro 支持车把按键透传；1.0.8 修复 AE4i Pro+ 早期断连，1.0.11 修正 AE5i Pro 初始画布。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/zeeho-ae6-handlebar-keys.md">按键与协议</a></p></details>
+        </li>
+        <li class="model" data-status="已验证">
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">极核</span><strong>AE2 Pro 5 寸、SE+ 5/5.5 寸</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表 Wi-Fi（PXC H.264）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>自动查找 / 192.168.0.1</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（退出极核官方投屏）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.5+</dd></div>
+            </dl>
+          </div>
           <span class="state good">实车出画</span>
-          <details class="model-details"><summary>验证与版本说明</summary><p>1.0.7 已有贡献者实车出画记录。</p></details>
+          <details class="model-details"><summary>验证说明与文档</summary><p>已有贡献者单台实车出画反馈；SE+ 支持 1600×770 或 800×480 画布及可选直传实验开关。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/zeeho-seplus-experimental.md">实现范围</a></p></details>
+        </li>
+        <li class="model" data-status="实验">
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">极核</span><strong>AE3 / AE3i 5 寸</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表 Wi-Fi（PXC H.264）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>自动查找</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（退出极核官方投屏）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.11+</dd></div>
+            </dl>
+          </div>
+          <span class="state test">实验档</span>
+          <details class="model-details"><summary>验证说明与文档</summary><p>1.0.11 新增五寸实验档位，持续运行与锁屏恢复待更多实车测试。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/dashboards/README.md#极核全系仪表">连接步骤</a></p></details>
+        </li>
+        <li class="model" data-status="已验证">
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">凯越</span><strong>800X 硬汉、625X</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表 Wi-Fi（800X 硬汉 H.264 / 625X Yunmo JPEG）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>800X硬汉 192.168.13.1 / 625X 192.168.4.1</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（800X 硬汉启动后按仪表 ESC 键进投屏页）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.9+</dd></div>
+            </dl>
+          </div>
+          <span class="state good">实车出画</span>
+          <details class="model-details"><summary>验证说明与文档</summary><p>800X 硬汉（592×800 竖屏）与 625X（640×480 免扫码）均已有实车出画记录。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/凯越仪表实验测试.md">实测记录</a></p></details>
+        </li>
+        <li class="model" data-status="已验证">
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">凯越</span><strong>450RR 曼岛Ⅱ（原厂 TFT H.264 档）</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表 Wi-Fi（TCP 11111 / 11113）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>192.168.13.1</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（需先彻底退出凯越官方 App）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.10+</dd></div>
+            </dl>
+          </div>
+          <span class="state good">实车出画</span>
+          <details class="model-details"><summary>验证说明与文档</summary><p>640×352 H.264 档已有车主实车出画验证，1.0.10 改善断线自动恢复。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/凯越450RR曼岛II-测试与交付.md">测试指南</a></p></details>
+        </li>
+        <li class="model" data-status="实验">
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">凯越</span><strong>450 Rally、450R 曼岛一代、800X 旅行版（23/24 款）、450RR 高性能版、650</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>ThinkerRide（蓝牙配对 + Wi-Fi）/ EasyConn / Erya</dd></div>
+              <div><dt>默认 IP</dt><dd><code>同网段 .1（按档位自动推断）</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（需退出原厂 App；450 Rally/450R 需长按仪表向上键）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.8+</dd></div>
+            </dl>
+          </div>
+          <span class="state test">实验档</span>
+          <details class="model-details"><summary>验证说明与文档</summary><p>按不同仪表方案分别保留独立实验档位，待对应年款实车验证。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/凯越450RR曼岛一代-适配与试错记录.md">适配记录</a></p></details>
+        </li>
+        <li class="model" data-status="已验证">
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">本田</span><strong>NS150LA、NS150GX（25 款）、NS125LA ABS 5 寸 TFT</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表热点 Wi-Fi（EasyConn / PXC H.264）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>NS125LA 192.168.13.1 / 其余同网段 .1（如 192.168.49.1）</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（必须先强退「新大洲本田」App 释放端口）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.8+</dd></div>
+            </dl>
+          </div>
+          <span class="state good">实车出画</span>
+          <details class="model-details"><summary>验证说明与文档</summary><p>三款均已有贡献者实车出画记录；NS125LA 仅限 ABS 版 5 寸 TFT（CBS 普通液晶屏不支持）。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/ns125la-adaptation.md">适配记录</a></p></details>
+        </li>
+        <li class="model" data-status="实验">
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">五羊本田</span><strong>NWG150</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表热点 Wi-Fi（NWG150- 开头，PXC H.264）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>同网段 .1</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（需结束五羊本田 App 投屏）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.10+</dd></div>
+            </dl>
+          </div>
+          <span class="state test">实验档</span>
+          <details class="model-details"><summary>验证说明与文档</summary><p>1024×600 画布，1.0.10 已通过手机侧兼容性检查，待实车长测。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/dashboards/README.md#本田与赛科龙等踏板车型">连接步骤</a></p></details>
+        </li>
+        <li class="model" data-status="已验证">
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">赛科龙</span><strong>RT150E（宗申 RT1E 5 寸竖屏 TFT）</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表热点 Wi-Fi（ZS_xxxx，PXC 480×720 竖屏）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>同网段 .1 / mDNS 自动发现</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（需强退赛科龙 App，仪表停在二维码页约 10 秒）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.8+</dd></div>
+            </dl>
+          </div>
+          <span class="state good">实车出画</span>
+          <details class="model-details"><summary>验证说明与文档</summary><p>1.0.8 新增 480×720@24 竖屏档位，贡献者已确认出画。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/dashboards/README.md#本田与赛科龙等踏板车型">连接步骤</a></p></details>
         </li>
         <li class="model" data-status="已有适配">
-          <div class="model-name"><span class="model-brand">极核</span><strong>AE6 Pro</strong></div>
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">张雪</span><strong>820R（已有适配）、500RR 25/26 款（实验）</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表热点 Wi-Fi（820R EYLink TCP 11111/11113）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>820R 192.168.43.1 / 500RR 192.168.13.1 或 21.1</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（加入 iteAP 热点后直接启动）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.10+</dd></div>
+            </dl>
+          </div>
           <span class="state">已有适配</span>
-          <details class="model-details"><summary>验证与版本说明</summary><p>1.0.10 新增仪表档位，支持仪表按键透传。</p></details>
+          <details class="model-details"><summary>验证说明与文档</summary><p>1.0.10 新增 820R 档位（贡献者实车适配）；500RR 25/26 款仍为实验预设。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/ZXMOTO-EYLINK-PROTOCOL.md">协议说明</a></p></details>
         </li>
         <li class="model" data-status="已有适配">
-          <div class="model-name"><span class="model-brand">张雪</span><strong>820R</strong></div>
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">春风</span><strong>5 寸、6.2 寸仪表</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表 Wi-Fi（独立 PXC TCP 10920–10922 + 10930 探测）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>同网段 .1（失败请填真实 IP）</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（退出春风官方投屏）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.5+</dd></div>
+            </dl>
+          </div>
           <span class="state">已有适配</span>
-          <details class="model-details"><summary>验证与版本说明</summary><p>1.0.10 新增仪表档位。</p></details>
+          <details class="model-details"><summary>验证说明与文档</summary><p>支持按仪表尺寸协商、断线重试与超时后自动启动；不同车型固件仍需逐台核验。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/dashboards/README.md#春风-5-寸62-寸与-800mt-x">连接步骤</a></p></details>
         </li>
         <li class="model" data-status="实验">
-          <div class="model-name"><span class="model-brand">凯越</span><strong>450RR 曼岛Ⅱ</strong></div>
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">春风</span><strong>800MT-X（竖屏）、700MT-ADV、800MT、675SRR、500SR</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表 Wi-Fi（EasyConn / PXC H.264）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>800MT-X 192.168.49.1 / 其余 mDNS 或 .1</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（彻底退出春风 App；800MT-X 支持在设置页扫仪表二维码导 Wi-Fi）</dd></div>
+              <div><dt>版本</dt><dd>v1.1.0+</dd></div>
+            </dl>
+          </div>
           <span class="state test">实验档</span>
-          <details class="model-details"><summary>验证与版本说明</summary><p>1.0.10 改善 H.264 档断线恢复。</p></details>
+          <details class="model-details"><summary>验证说明与文档</summary><p>800MT-X 默认 448×736 竖屏（1.1.0 新增，已有首次实车出画抓包）；675SRR 部分固件受 Wi-Fi Direct 限制。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/cfmoto-800mtx-adaptation.md">800MT-X 说明</a></p></details>
+        </li>
+        <li class="model" data-status="已验证">
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">钱江</span><strong>26 款赛 600RS 竞技版（已出画），SRT550、赛 450 / 骁 650（实验）</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表 Wi-Fi（EasyConn / PXC H.264）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>mDNS 自动发现 / 同网段 .1</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（退出钱江原厂互联 App）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.8+</dd></div>
+            </dl>
+          </div>
+          <span class="state good">实车出画</span>
+          <details class="model-details"><summary>验证说明与文档</summary><p>26 款赛 600RS 竞技版为非实验档位；SRT550 与赛 450 / 骁 650 仍标实验档待实车验证。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/dashboards/README.md#其他跨骑与拉力车型实验档">连接步骤</a></p></details>
         </li>
         <li class="model" data-status="实验">
-          <div class="model-name"><span class="model-brand">五羊本田</span><strong>NWG150</strong></div>
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">豪爵</span><strong>UFR150 VVL</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表 Wi-Fi（PXC H.264 800×384）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>mDNS 自动发现 / 同网段 .1</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（退出原厂互联 App）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.10+</dd></div>
+            </dl>
+          </div>
           <span class="state test">实验档</span>
-          <details class="model-details"><summary>验证与版本说明</summary><p>1.0.10 通过手机兼容性检查，待实车长测。</p></details>
+          <details class="model-details"><summary>验证说明与文档</summary><p>1.0.10 通过手机兼容性检查（原作者曾实车投出 800×384），持续导航与恢复待长测。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/ufr150vvl-adaptation.md">适配记录</a></p></details>
         </li>
         <li class="model" data-status="实验">
-          <div class="model-name"><span class="model-brand">豪爵</span><strong>UFR150 VVL</strong></div>
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">无极</span><strong>250RR、DS800X、SR150C</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表 Wi-Fi（EasyConn / PXC H.264）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>自动查找 / 同网段 .1</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（250RR 在仪表互联页选苹果模式）</dd></div>
+              <div><dt>版本</dt><dd>v1.1.0+</dd></div>
+            </dl>
+          </div>
           <span class="state test">实验档</span>
-          <details class="model-details"><summary>验证与版本说明</summary><p>1.0.10 通过手机兼容性检查，待实车长测。</p></details>
+          <details class="model-details"><summary>验证说明与文档</summary><p>1.1.0 新增 250RR（已通过实车测试图案验证），持续 CarPlay 出画与其他型号待实测。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/dashboards/README.md#其他跨骑与拉力车型实验档">连接步骤</a></p></details>
         </li>
         <li class="model" data-status="实验">
-          <div class="model-name"><span class="model-brand">首驱</span><strong>4.3 寸、5 寸、6.2 寸</strong></div>
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">贝纳利</span><strong>552X（24 / 24测试2 / 25 / 26 款）、TRK 502/702/702X</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表 Wi-Fi（EasyConn / Legacy PXC H.264）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>552X 192.168.0.1 / TRK 同网段 .1</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（退出原厂互联 App）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.11+</dd></div>
+            </dl>
+          </div>
           <span class="state test">实验档</span>
-          <details class="model-details"><summary>验证与版本说明</summary><p>5 寸提供 H.264 和 JPEG 两个实验档，仍待实车复测。</p></details>
+          <details class="model-details"><summary>验证说明与文档</summary><p>1.0.11 修正 552X 24 款通用档初始画布，另提供 EasyConn legacy 档位供对照测试。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/benelli-552x.md">552X 说明</a></p></details>
         </li>
+        <li class="model" data-status="实验">
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">升仕 / 莫里尼</span><strong>升仕 150D、368E、368G、703RR；莫里尼 X-Cape 1200</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表 Wi-Fi（升仕 EasyConn H.264 / 莫里尼 Yunmo JPEG）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>150D 192.168.13.1 / 莫里尼 192.168.4.1 / 其余 .1</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需（结束原厂投屏 App）</dd></div>
+              <div><dt>版本</dt><dd>v1.0.11+</dd></div>
+            </dl>
+          </div>
+          <span class="state test">实验档</span>
+          <details class="model-details"><summary>验证说明与文档</summary><p>1.0.11 新增升仕 150D 实验档；各车型及车把控制仍待实车验证。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/dashboards/README.md#其他跨骑与拉力车型实验档">连接步骤</a></p></details>
+        </li>
+        <li class="model" data-status="实验">
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">首驱</span><strong>4.3 寸、5 寸（H.264 / JPEG）、6.2 寸</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>仪表热点 Wi-Fi（DIRECT-WJMT_ / SQ_，TCP 10710/10920）</dd></div>
+              <div><dt>默认 IP</dt><dd><code>同网段 .1（失败填写真实 IP）</code></dd></div>
+              <div><dt>官方 App</dt><dd>无需</dd></div>
+              <div><dt>版本</dt><dd>v1.0.9+</dd></div>
+            </dl>
+          </div>
+          <span class="state test">实验档</span>
+          <details class="model-details"><summary>验证说明与文档</summary><p>480×208 曾有单台出画反馈；5 寸提供 H.264 与 JPEG 双实验档，1.0.11 改善断线处理，持续稳定性待复测。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/首驱仪表适配-20261127.md">协议与说明</a></p></details>
+        </li>
+        <li class="model" data-status="已有适配">
+          <div class="model-main">
+            <div class="model-name"><span class="model-brand">外部预设</span><strong>第三方 .cwprofile 车型预设包</strong></div>
+            <dl class="model-meta">
+              <div><dt>连接</dt><dd>复用内置引擎或声明式 TCP/UDP 协议模板</dd></div>
+              <div><dt>默认 IP</dt><dd><code>由预设包声明</code></dd></div>
+              <div><dt>官方 App</dt><dd>依具体车型预设而定</dd></div>
+              <div><dt>版本</dt><dd>v1.1.1+</dd></div>
+            </dl>
+          </div>
+          <span class="state">可扩展</span>
+          <details class="model-details"><summary>验证说明与文档</summary><p>在「设置 → 车型预设」从文件、GitHub 链接或二维码导入，无需重编译 App，已在九号 5 寸实车验证声明式出画。 <a class="text-link" href="https://github.com/xmz28/CarWithin/blob/main/docs/vehicle-presets.md">预设包规范</a></p></details>
+        </li>
+<!-- END GENERATED_MODELS -->
       </ul>
       <p class="empty" id="model-empty" hidden>没有匹配的记录。试试较短的关键词，或<a class="text-link" href="https://github.com/xmz28/CarWithin/issues">在 GitHub 查找车型反馈</a>。</p>
     </section>
 
     <section class="section" id="connect" aria-labelledby="connect-title">
-      <div class="section-heading"><h2 id="connect-title">iOS 连接指南</h2></div>
-      <div class="guides">
-        <article>
+      <div class="section-heading"><h2 id="connect-title">iOS 连接指南</h2><a class="text-link" href="#troubleshoot">遇到问题？看排障</a></div>
+      <p class="section-intro">每种方式都包含准备、步骤和成功标志。任何方式都要求 iPhone 先加入一个 Wi-Fi。</p>
+      <div class="guides steps">
+        <article id="guide-local">
           <h3>本机 CarPlay</h3>
-          <p>打开 CarWithin，在「Wi-Fi 与网络」保存当前 Wi-Fi 信息，然后点「启动 CarPlay」。</p>
-          <a href="https://github.com/xmz28/CarWithin/blob/main/README.md#快速开始">本机 CarPlay 使用指南</a>
+          <p class="need"><strong>准备：</strong>iPhone 已加入 Wi-Fi（网络可以没有互联网）。</p>
+          <ol>
+            <li>打开 CarWithin，在「Wi-Fi 与网络」保存当前 Wi-Fi 名称和密码。</li>
+            <li>点「启动 CarPlay」。</li>
+            <li>等待画面出现，可在 iPhone 上直接触控，或切换全屏。</li>
+          </ol>
+          <p class="expect"><strong>成功标志：</strong>主界面显示「正在显示 CarPlay」。</p>
+          <p class="tip">要锁屏后继续运行：在系统「设置 → 通用 → CarPlay → CarWithin」开启「锁定时允许 CarPlay」。</p>
+          <a href="https://github.com/xmz28/CarWithin/blob/main/README.md#快速开始">完整说明</a>
         </article>
-        <article>
+        <article id="guide-browser">
           <h3>浏览器投屏</h3>
-          <p>在「当前输出」选择「浏览器」，打开局域网接收页。两台设备加入同一 Wi-Fi，再在接收设备打开 App 显示的地址。</p>
-          <a href="https://github.com/xmz28/CarWithin/blob/main/README.md#快速开始">浏览器投屏使用指南</a>
+          <p class="need"><strong>准备：</strong>接收设备（平板、电脑、车机浏览器）和 iPhone 在同一 Wi-Fi。</p>
+          <ol>
+            <li>在「设置 → 当前输出」选择「浏览器」。</li>
+            <li>进入「输出设置」，打开「局域网接收页」。</li>
+            <li>点「启动 CarPlay」。</li>
+            <li>在接收设备的浏览器输入 App 显示的完整 HTTP 地址（含端口）。</li>
+          </ol>
+          <p class="expect"><strong>成功标志：</strong>网页出现 CarPlay 画面，点击网页可操作；需要声音时见「排障」。</p>
+          <p class="tip">首次连接先用 HTTP。想降低延迟再配置 HTTPS（需在接收设备信任证书）。局域网接收页没有登录校验，请只在可信网络使用，用完停止 CarPlay。</p>
+          <a href="https://github.com/xmz28/CarWithin/blob/main/README.md#浏览器的-httphttps-与声音">HTTPS 与声音设置</a>
         </article>
-        <article>
+        <article id="guide-carlife">
           <h3>无线 CarLife</h3>
-          <p>让 iPhone 和车机接入同一 Wi-Fi，在 CarWithin 选择 CarLife，打开车机上的 CarLife，再启动本机 CarPlay。</p>
-          <a href="https://github.com/xmz28/CarWithin/blob/main/README.md#快速开始">无线 CarLife 使用指南</a>
+          <p class="need"><strong>准备：</strong>车机支持无线 CarLife，且与 iPhone 在同一 Wi-Fi。</p>
+          <ol>
+            <li>在 CarWithin 的「当前输出」选择 CarLife。车机 IP 可手动填写，留空则自动发现。</li>
+            <li>打开车机上的 CarLife。</li>
+            <li>最后点「启动 CarPlay」。</li>
+          </ol>
+          <p class="expect"><strong>成功标志：</strong>车机屏幕显示 CarPlay 画面，触控可用。画面最高 H.264、1080p、30 FPS。</p>
+          <p class="tip">CarLife 只传画面和触控，声音走 iPhone 与车机的蓝牙。</p>
+          <a href="https://github.com/xmz28/CarWithin/blob/main/README.md#其他输出方式">完整说明</a>
         </article>
-        <article>
-          <h3>兼容仪表</h3>
-          <p>在「当前输出」选择对应仪表。需要蓝牙唤醒的车辆先配对，再按当前档位的连接说明操作。</p>
-          <a href="https://github.com/xmz28/CarWithin/blob/main/README.md#其他输出方式">查看仪表说明</a>
+        <article id="guide-dashboard">
+          <h3>电动车 / 摩托车仪表</h3>
+          <p class="need"><strong>准备：</strong>先在上面的「查车型」确认你的车型和仪表尺寸对应的档位。</p>
+          <ol>
+            <li>让 iPhone 加入仪表的 Wi-Fi（可在「Wi-Fi 预设」保存多个网络，随时切换）。</li>
+            <li>在「设置 → 当前输出」选择对应车型档位。仪表 IP 默认自动查找或使用默认值，需要时在「输出设置」修改。</li>
+            <li>让仪表进入投屏 / 互联页面（各车型入口不同）。</li>
+            <li>点「启动 CarPlay」，主界面连接卡片会显示连接状态。</li>
+          </ol>
+          <p class="expect"><strong>成功标志：</strong>仪表出画，连接卡片显示正在投屏。声音和操作仍在 iPhone 上。</p>
+          <p class="tip"><strong>启动顺序因车型而异：</strong>九号、台铃等通常要先启动本机 CarPlay，再开官方 App 的投屏导航，出画后把官方 App 留在后台或划掉；同一仪表不要同时让其他投屏 App 占用连接。以所选档位的说明为准。</p>
+          <a href="https://github.com/xmz28/CarWithin/blob/main/README.md#其他输出方式">各车型连接步骤</a>
         </article>
       </div>
       <p class="section-intro android-guide">Android 的同机 CarLife 依赖手机自带的兼容车联组件。 <a href="https://github.com/xmz28/CarWithin/tree/main/android">Android 安装与仪表说明</a></p>
     </section>
 
+    <section class="section" id="troubleshoot" aria-labelledby="troubleshoot-title">
+      <div class="section-heading"><h2 id="troubleshoot-title">按现象排障</h2></div>
+      <p class="section-intro">先找到你看到的现象，按顺序检查。仍无法解决时，按页面底部的清单提交反馈。</p>
+      <div class="trouble">
+        <details>
+          <summary>一直停在「正在连接 CarPlay」</summary>
+          <ol>
+            <li>确认 iPhone 已加入你保存的那个 Wi-Fi，且名称和密码正确。</li>
+            <li>关闭再打开 iPhone 的 Wi-Fi，重新点启动。等待约 5 秒后 App 会显示提示。</li>
+            <li>若提示本地网络权限，到系统「设置 → 隐私与安全性 → 本地网络」打开 CarWithin。</li>
+          </ol>
+        </details>
+        <details>
+          <summary>浏览器打不开页面</summary>
+          <ol>
+            <li>确认 CarPlay 已启动，并已打开「局域网接收页」。</li>
+            <li>确认两台设备在同一 Wi-Fi，且互相可访问（部分公共 Wi-Fi 会隔离设备）。</li>
+            <li>输入 App 显示的完整地址和端口，先用 HTTP 试。</li>
+            <li>HTTP 能开、HTTPS 报证书错误：在接收设备上完成「配置 HTTPS」并信任证书。</li>
+          </ol>
+        </details>
+        <details>
+          <summary>网页连上了但黑屏或卡顿</summary>
+          <ol>
+            <li>在「设置 → 画面」改用固定分辨率、30 FPS 和 H.264，然后重启 CarPlay。</li>
+            <li>换一个浏览器，或降低分辨率与帧率。</li>
+            <li>出现硬解码器资源不足时，重启浏览器再试。</li>
+          </ol>
+        </details>
+        <details>
+          <summary>有画面但没声音</summary>
+          <ol>
+            <li>默认由 iPhone 的扬声器或当前蓝牙设备出声，请先检查 iPhone 音量和蓝牙连接。</li>
+            <li>想让浏览器出声：在「设置 → 声音」选择「随画面传输（Wi-Fi）」，重启 CarPlay。</li>
+            <li>网页出现「开启声音」按钮时点一下，再检查接收设备的音量。</li>
+          </ol>
+        </details>
+        <details>
+          <summary>仪表不出画</summary>
+          <ol>
+            <li>确认 iPhone 加入的是仪表自己的 Wi-Fi，并已选对车型档位。</li>
+            <li>确认仪表已进入投屏 / 互联页面，且没有被其他投屏 App 占用。</li>
+            <li>按所选车型要求的顺序重试：先启动 CarWithin 的 CarPlay，再操作官方 App 或仪表。</li>
+            <li>在「输出设置」核对仪表 IP；自动查找失败时填写仪表真实 IP。</li>
+          </ol>
+        </details>
+        <details>
+          <summary>提示「绑定 5012 失败 / Address already in use（errno 48）」</summary>
+          <p>这表示手机本地端口被占用。停止 CarWithin，退出九号出行的投屏导航及其他投屏 App，再先启动 CarWithin、后开官方 App。若 Wi-Fi 同时断开，请附启动日志反馈。</p>
+        </details>
+        <details>
+          <summary>锁屏或切后台后断开</summary>
+          <p>在系统「设置 → 通用 → CarPlay → CarWithin」开启「锁定时允许 CarPlay」。在 CarWithin 设置首页的「后台与画中画」中保留默认的「离开 App 时」。个别仪表锁屏时解码器会短暂失效，App 会自动重建，可能短暂停顿。</p>
+        </details>
+      </div>
+      <div class="report">
+        <h3>仍然不行？提交反馈时请附上</h3>
+        <ul>
+          <li>车型、仪表尺寸和固件版本</li>
+          <li>iPhone 型号、系统版本、CarWithin 版本</li>
+          <li>使用的输出方式；浏览器还需附浏览器版本、HTTP 或 HTTPS、编码和分辨率</li>
+          <li>「设置 → 诊断与实验 → 日志」中出问题前后的片段（提交前自行遮挡无关个人信息）</li>
+        </ul>
+        <p><a class="button secondary" href="https://github.com/xmz28/CarWithin/issues">到 GitHub 提交反馈</a></p>
+      </div>
+    </section>
+
     <section class="section faq" id="faq" aria-labelledby="faq-title">
       <div><h2 id="faq-title">常见问题</h2><p class="section-intro">安装后遇到问题，可以附上手机系统、仪表型号和固件版本，方便复现。</p></div>
       <div>
-        <details id="ios-install"><summary>iPhone 下载后怎么安装？</summary><p>下载未签名 IPA，使用你原来的侧载工具签名并安装。覆盖更新时沿用原有 Bundle ID 和兼容的签名配置。iOS 16.x 上的本机 CarPlay、声音和后台行为尚未全面实测。</p></details>
-        <details><summary>浏览器打不开，先检查哪里？</summary><p>确认已打开局域网接收页，接收设备和 iPhone 在同一 Wi-Fi，并输入 App 显示的完整地址及端口。首次连接可以先用 HTTP。请在信任的网络中共享。</p></details>
-        <details><summary>有画面但没声音怎么办？</summary><p>默认由 iPhone 的扬声器或当前蓝牙设备出声。使用浏览器接收时，可在声音设置切换为随画面传输，重启 CarPlay 后在网页点「开启声音」。</p></details>
-        <details><summary>找不到我的车型，怎么提交适配反馈？</summary><p>在 <a href="https://github.com/xmz28/CarWithin/issues">GitHub Issues</a> 先搜索类似车型，再提交车型、仪表尺寸、固件版本、手机系统和复现过程。</p></details>
+        <details id="ios-install"><summary>iPhone 下载后怎么安装与覆盖升级？</summary><p>下载未签名 IPA，使用你原来的侧载工具签名并安装。覆盖更新时请沿用原有 Bundle ID 和兼容的签名配置，以保留 Wi-Fi 预设和配对记录。iOS 16.x 上的本机 CarPlay、声音和后台行为尚未全面实测。</p></details>
+        <details><summary>如何导入第三方 .cwprofile 车型预设包？</summary><p>iOS 1.1.1 及以上版本可在「设置 → 车型预设」从本地文件、公开 GitHub 链接或二维码导入预设包，确认目标 IP 与端口后即可在「当前输出」顶部选用。详见 <a href="https://github.com/xmz28/CarWithin/blob/main/docs/vehicle-presets.md">车型预设包规范</a>。</p></details>
+        <details><summary>找不到我的车型，怎么提交适配反馈？</summary><p>在 <a href="https://github.com/xmz28/CarWithin/issues">GitHub Issues</a> 先搜索类似车型，再提交车型、仪表尺寸、固件版本、官方投屏 App 名称、手机系统和复现过程。</p></details>
       </div>
     </section>
 
