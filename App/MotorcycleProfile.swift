@@ -200,7 +200,8 @@ enum MotorcycleProfile: String, CaseIterable {
         if self == .wuyangNWG150 {
             return .init(width: width, height: height, fps: 30, bitrate: 4_000_000,
                          label: title, discoversEasyConn: true, pxcVariant: .ns150la,
-                         acknowledgesInstrumentLog: true, requiresFreshVideoAfterCodecFailure: true)
+                         acknowledgesChannelAuth: true, acknowledgesInstrumentLog: true,
+                         requiresFreshVideoAfterCodecFailure: true)
         }
         if self == .ufr150vvl {
             return .init(width: 800, height: 384, fps: 30, bitrate: 4_194_304,
@@ -235,12 +236,20 @@ enum MotorcycleProfile: String, CaseIterable {
         }
         let variant: PxcConnection.Variant
         let bitrate: Int
+        let acknowledgesChannelAuth: Bool
         switch self {
-        case .ns150la: variant = .ns150la; bitrate = 4_000_000
-        case .ns150gx25: variant = .ns150gx25; bitrate = 4_000_000
-        default: variant = .standard; bitrate = 3_500_000
+        case .ns150la:
+            variant = .ns150la; bitrate = 4_000_000
+            acknowledgesChannelAuth = false
+        case .ns150gx25:
+            variant = .ns150gx25; bitrate = 4_000_000
+            acknowledgesChannelAuth = true
+        default:
+            variant = .standard; bitrate = 3_500_000
+            acknowledgesChannelAuth = false
         }
         return .init(width: width, height: height, fps: 30, bitrate: bitrate,
-                     label: title, discoversEasyConn: true, pxcVariant: variant)
+                     label: title, discoversEasyConn: true, pxcVariant: variant,
+                     acknowledgesChannelAuth: acknowledgesChannelAuth)
     }
 }

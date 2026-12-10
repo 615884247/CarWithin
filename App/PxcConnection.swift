@@ -74,6 +74,7 @@ final class PxcConnection: @unchecked Sendable {
     private let packageOverride: String?
     private let discoversEasyConn: Bool
     private let variant: Variant
+    private let acknowledgesChannelAuth: Bool
     private let acknowledgesInstrumentLog: Bool
     private let phone: TailingPhoneInfo
     private let dashboard: String
@@ -97,6 +98,9 @@ final class PxcConnection: @unchecked Sendable {
     private var mediaStarted = false
     private var pendingFrameRequests = 0
     private var mediaGeneration = 0
+    // Serialize the 112 acknowledgement with replies on 10920, without holding condition
+    // across socket writes. After a restart is acknowledged, an old pull cannot emit a frame.
+    private let vogeVideoLock = NSLock()
     private var vogeControlSocket: TailingSocket?
     private var vogeMediaSocket: TailingSocket?
     private var vogeHeartbeatDestinations: Set<UInt16> = []
@@ -113,6 +117,7 @@ final class PxcConnection: @unchecked Sendable {
          identityProvider: @escaping () throws -> TailingIdentity = TailingIdentity.load,
          discoversEasyConn: Bool = false,
          variant: Variant = .standard,
+         acknowledgesChannelAuth: Bool = false,
          acknowledgesInstrumentLog: Bool = false,
          packageOverride: String? = nil,
          heartbeatInterval: TimeInterval = 2.0,
@@ -121,6 +126,7 @@ final class PxcConnection: @unchecked Sendable {
         self.packageOverride = packageOverride
         self.discoversEasyConn = discoversEasyConn
         self.variant = variant
+        self.acknowledgesChannelAuth = acknowledgesChannelAuth
         self.acknowledgesInstrumentLog = acknowledgesInstrumentLog
         self.localIP = localIP
         self.targetIP = targetIP
@@ -510,8 +516,8 @@ final class PxcConnection: @unchecked Sendable {
         case Command.querySpeed:
             log("\(dashboard) 仪表查询链路速度：\(String(data: request.payload, encoding: .utf8) ?? "")")
             try reply(socket, request, payload: Data())
-        case Command.channelAuth where variant == .ns150gx25:
-            try reply(socket, request, payload: Data())
+        case Command.channelAuth where acknowledgesChannelAuth:
+            try socket.write(TailingProtocol.control(request.command &+ 1, identifier: request.identifier))
             log("\(dashboard) 通道热点/鉴权信息 0x000103b0（\(request.payload.count) 字节，已脱敏）→ 回空确认 0x000103b1")
         case Command.checkSN:
             try checkSerialNumber(socket, request)
@@ -777,16 +783,40 @@ final class PxcConnection: @unchecked Sendable {
             try socket.write(TailingProtocol.auxiliary(Command.configExtend + 1, token: request.token, payload: payload))
             log("\(dashboard) 扩展采集配置 \(request.payload.count) 字节 → 回 97")
         case Command.dataStart:
+            if variant == .voge250RR {
+                try vogeVideoLock.withLock {
+                    let current = try condition.withLock {
+                        try checkLocked()
+                        guard socket === vogeMediaSocket || socket === video else { return false }
+                        guard configured else { throw TailingError.protocolFailure("仪表在媒体配置前请求开流") }
+                        mediaGeneration += 1
+                        pendingFrameRequests = 0
+                        condition.broadcast()
+                        return true
+                    }
+                    guard current else { return }
+                    try socket.write(TailingProtocol.auxiliary(Command.dataStart + 1, token: request.token, payload: Data()))
+                    condition.withLock {
+                        mediaStarted = true
+                        condition.broadcast()
+                    }
+                }
+                log("\(dashboard) 仪表要求开流，已回 113（等待仪表逐帧拉画面）")
+                return
+            }
             condition.lock()
             guard configured else { condition.unlock(); throw TailingError.protocolFailure("仪表在媒体配置前请求开流") }
             condition.unlock()
             try socket.write(TailingProtocol.auxiliary(Command.dataStart + 1, token: request.token, payload: Data()))
             condition.lock()
-            if variant == .voge250RR { mediaGeneration += 1 }
             mediaStarted = true; condition.broadcast(); condition.unlock()
             log("\(dashboard) 仪表要求开流，已回 113（等待仪表逐帧拉画面）")
         case Command.dataNext:
             condition.lock()
+            if variant == .voge250RR, !(socket === vogeMediaSocket || socket === video) {
+                condition.unlock()
+                return
+            }
             // These instruments expect a reply for every pull.
             if variant == .voge250RR && pendingFrameRequests >= 64 {
                 condition.unlock()
@@ -803,9 +833,10 @@ final class PxcConnection: @unchecked Sendable {
 
     // MARK: - 逐帧发送
 
-    func waitForH264Request() throws {
+    @discardableResult
+    func waitForH264Request() throws -> Int {
         #if canImport(OpenCfMotoCore)
-        if let legacy { try legacy.waitForH264Request(); return }
+        if let legacy { try legacy.waitForH264Request(); return 0 }
         #endif
         condition.lock()
         defer { condition.unlock() }
@@ -815,6 +846,24 @@ final class PxcConnection: @unchecked Sendable {
         }
         try checkLocked()
         pendingFrameRequests -= 1
+        return mediaGeneration
+    }
+
+    func hasQueuedVogePull(generation: Int) -> Bool {
+        condition.withLock { mediaGeneration == generation && pendingFrameRequests > 0 }
+    }
+
+    @discardableResult
+    func sendVogeVideo(_ accessUnit: Data?, keyframe: Bool = false, generation: Int) throws -> Bool {
+        try vogeVideoLock.withLock {
+            guard streamGeneration == generation else { return false }
+            if let accessUnit {
+                try sendH264(accessUnit, keyframe: keyframe)
+            } else {
+                try sendEmptyFrame()
+            }
+            return true
+        }
     }
 
     func sendH264(_ accessUnit: Data, keyframe: Bool = false) throws {
