@@ -56,6 +56,7 @@ struct TailingTests {
         let fourthRefusal = DispatchSemaphore(value: 0)
         let connection = PxcConnection(localIP: address, targetIP: address, phone: phone, dashboard: "NS150LA",
                                        identityProvider: { identity }, variant: .ns150la,
+                                       acknowledgesChannelAuth: !delayedProbe,
                                        acknowledgesInstrumentLog: !delayedProbe, log: { message in
             if delayedProbe {
                 print(message)
@@ -115,6 +116,11 @@ struct TailingTests {
         try expect(weatherAck.command == 0x10631 && weatherAck.payload.isEmpty,
                    "NS150LA retains the previously road-tested control acknowledgement")
         if !delayedProbe {
+            try main.write(TailingProtocol.control(0x103b0, identifier: 41,
+                                                   payload: Data(repeating: 0, count: 128)))
+            let authAck = try TailingProtocol.readControl { try main.readExactly($0, timeout: 2) }
+            try expect(authAck.command == 0x103b1 && authAck.identifier == 41 && authAck.payload.isEmpty,
+                       "NWG150 acknowledges channel authentication with the original request identifier")
             try main.write(TailingProtocol.control(0x10780, identifier: 42, payload: Data(repeating: 0, count: 89)))
             let receipt = try TailingProtocol.readControl { try main.readExactly($0, timeout: 2) }
             try expect(receipt.command == 0x10781 && receipt.identifier == 42 && receipt.payload.isEmpty,

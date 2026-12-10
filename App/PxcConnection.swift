@@ -74,6 +74,7 @@ final class PxcConnection: @unchecked Sendable {
     private let packageOverride: String?
     private let discoversEasyConn: Bool
     private let variant: Variant
+    private let acknowledgesChannelAuth: Bool
     private let acknowledgesInstrumentLog: Bool
     private let phone: TailingPhoneInfo
     private let dashboard: String
@@ -113,6 +114,7 @@ final class PxcConnection: @unchecked Sendable {
          identityProvider: @escaping () throws -> TailingIdentity = TailingIdentity.load,
          discoversEasyConn: Bool = false,
          variant: Variant = .standard,
+         acknowledgesChannelAuth: Bool = false,
          acknowledgesInstrumentLog: Bool = false,
          packageOverride: String? = nil,
          heartbeatInterval: TimeInterval = 2.0,
@@ -121,6 +123,7 @@ final class PxcConnection: @unchecked Sendable {
         self.packageOverride = packageOverride
         self.discoversEasyConn = discoversEasyConn
         self.variant = variant
+        self.acknowledgesChannelAuth = acknowledgesChannelAuth
         self.acknowledgesInstrumentLog = acknowledgesInstrumentLog
         self.localIP = localIP
         self.targetIP = targetIP
@@ -510,8 +513,8 @@ final class PxcConnection: @unchecked Sendable {
         case Command.querySpeed:
             log("\(dashboard) 仪表查询链路速度：\(String(data: request.payload, encoding: .utf8) ?? "")")
             try reply(socket, request, payload: Data())
-        case Command.channelAuth where variant == .ns150gx25:
-            try reply(socket, request, payload: Data())
+        case Command.channelAuth where acknowledgesChannelAuth:
+            try socket.write(TailingProtocol.control(request.command &+ 1, identifier: request.identifier))
             log("\(dashboard) 通道热点/鉴权信息 0x000103b0（\(request.payload.count) 字节，已脱敏）→ 回空确认 0x000103b1")
         case Command.checkSN:
             try checkSerialNumber(socket, request)
