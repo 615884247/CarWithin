@@ -357,6 +357,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private var startupHintGeneration = UUID()
     private let connectionHelp = UILabel()
     private let logView = UITextView()
+    private let debugModeSwitch = UISwitch()
     private let videoSurface = H264Surface()
     private let inlineVideoContainer = UIView()
     private var inlineVideoConstraints: [NSLayoutConstraint] = []
@@ -790,7 +791,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 "display": displayPage, "screens": screensPage, "wifi": wifiPage, "presets": presetsPage,
                 "vehicle": vehiclePage, "sound": soundPage, "output": headUnitPage,
                 "tailing": { [unowned self] in self.headUnitOutput.selectedSegmentIndex = HeadUnitOutput.tailing.menuIndex; self.refreshVideoOutputSummary(); return self.headUnitPage() },
-                "web": headUnitPage, "log": logPage, "lab": diagnosticsPage, "about": aboutPage,
+                "web": headUnitPage, "log": logPage, "debug": debugModePage, "lab": diagnosticsPage, "about": aboutPage,
                 "usage": usagePage, "updates": aboutPage, "https": httpsSettingsPage,
                 "thanks": { ContributionsViewController() }, "support": { DeveloperSupportViewController(openAlipayOnEntry: false) }, "support-auto": { DeveloperSupportViewController() },
                 "support-info": { SupportInformationViewController() }]
@@ -3052,13 +3053,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
     @objc private func copyLog() { UIPasteboard.general.string = lines.joined(separator: "\n") }
     private func log(_ message: String) {
+        log(message, completion: nil)
+    }
+    private func log(_ message: String, completion: (() -> Void)?) {
         let timestamp = logClock.string(from: Date())
         lines.append("\(timestamp)  \(message)"); if lines.count > 200 { lines.removeFirst(lines.count - 200) }
         if logView.window != nil {
             logView.text = lines.joined(separator: "\n")
             if !logView.text.isEmpty { logView.scrollRangeToVisible(NSRange(location: logView.text.utf16.count - 1, length: 1)) }
         }
-        LocalDiagnosticLog.append("\(timestamp)  \(message)")
+        LocalDiagnosticLog.append("\(timestamp)  \(message)", completion: completion)
         NSLog("[CarWithin] %@", message)
     }
 }
@@ -3092,6 +3096,8 @@ extension ReceiverViewController {
             control.isOn = automaticStartEnabled
             control.addTarget(self, action: #selector(instrumentAutoStartChanged(_:)), for: .valueChanged)
         }
+        debugModeSwitch.isOn = LocalDiagnosticLog.isDebugModeEnabled
+        debugModeSwitch.addTarget(self, action: #selector(debugModeChanged), for: .valueChanged)
         let defaults = UserDefaults.standard
         if !defaults.bool(forKey: "didApplyLeftHandDefaultV2") {
             defaults.set(false, forKey: "rightHandDrive"); defaults.set(true, forKey: "didApplyLeftHandDefaultV2")
@@ -3755,7 +3761,9 @@ extension ReceiverViewController {
                     .page(CWL("请我喝杯咖啡"), icon: ("cup.and.saucer.fill", .systemOrange)) {
                         DeveloperSupportViewController()
                     },
-                    .page(CWL("诊断与实验"), icon: ("stethoscope", .systemTeal)) { [unowned self] in self.diagnosticsPage() },
+                    .page(CWL("诊断与实验"), icon: ("stethoscope", .systemTeal), detail: {
+                        LocalDiagnosticLog.isDebugModeEnabled ? CWL("调试模式已开启") : nil
+                    }) { [unowned self] in self.diagnosticsPage() },
                     .externalLink(CWL("反馈与建议"), icon: ("bubble.left.and.bubble.right.fill", .systemBlue)) {
                         UIApplication.shared.open(URL(string: "https://v.wjx.cn/vm/e5IX6eZ.aspx")!)
                     },
@@ -5120,21 +5128,25 @@ extension ReceiverViewController {
 
     fileprivate func logPage() -> SettingsPageController {
         let controller = page(CWL("日志")) { [unowned self] in
-            [
-                SettingsSection(footer: CWL("最近 200 条，不含 Wi-Fi 密码和 MFi 私钥。"), [.view(logView)]),
-                SettingsSection([.action(CWL("复制日志"), icon: ("doc.on.doc.fill", .systemBlue)) { [unowned self] in
-                    self.copyLog(); self.alert(CWL("已复制"), CWL("日志已复制到剪贴板。"))
-                }, .action(CWL("导出诊断日志"), icon: ("square.and.arrow.up", .systemBlue)) { [unowned self] in
-                    LocalDiagnosticLog.export { [weak self] url in
-                        guard let self, let url else { return }
-                        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-                        sheet.popoverPresentationController?.sourceView = self.view
-                        sheet.popoverPresentationController?.sourceRect = CGRect(x: self.view.bounds.midX, y: self.view.bounds.midY, width: 1, height: 1)
-                        var presenter: UIViewController = self
-                        while let next = presenter.presentedViewController { presenter = next }
-                        presenter.present(sheet, animated: true)
+            let debugEnabled = LocalDiagnosticLog.isDebugModeEnabled
+            let footer = debugEnabled
+                ? CWL("最近 200 条。调试模式已开启，可以查看和分享已存储的日志。")
+                : CWL("最近 200 条。调试模式已关闭，诊断日志仍可导出。")
+            return [
+                SettingsSection(footer: footer, [.view(logView)]),
+                SettingsSection([
+                    .action(CWL("复制日志"), icon: ("doc.on.doc.fill", .systemBlue)) { [unowned self] in
+                        self.copyLog(); self.alert(CWL("已复制"), CWL("日志已复制到剪贴板。"))
+                    },
+                    .action(CWL("导出诊断日志"), icon: ("square.and.arrow.up", .systemBlue)) { [unowned self] in
+                        self.exportOrShareSessionLogs()
+                    },
+                    .page(CWL("调试模式"), icon: ("ant.fill", .systemOrange), detail: {
+                        LocalDiagnosticLog.isDebugModeEnabled ? CWL("已开启") : CWL("已关闭")
+                    }) { [unowned self] in
+                        self.debugModePage()
                     }
-                }])
+                ])
             ]
         }
         logView.constraints.filter { $0.firstAttribute == .height }.forEach { $0.constant = 380 }
@@ -5143,6 +5155,103 @@ extension ReceiverViewController {
             if !self.logView.text.isEmpty { self.logView.scrollRangeToVisible(NSRange(location: self.logView.text.utf16.count - 1, length: 1)) }
         }
         return controller
+    }
+
+    fileprivate func debugModePage() -> SettingsPageController {
+        page(CWL("调试模式")) { [unowned self] in
+            let sizeDetail: () -> String? = {
+                DiagnosticLogStore.formatByteCount(LocalDiagnosticLog.storageSummary().totalBytes)
+            }
+            let fileDetail: () -> String? = {
+                let count = LocalDiagnosticLog.storageSummary().fileCount
+                return count > 0 ? CWL("{1} 个文件", [String(count)]) : CWL("暂无文件")
+            }
+            return [
+                SettingsSection(
+                    footer: CWL("开启后最多保留 4 天的日志，每天最多 4 MB，达到上限时保留较新的记录。关闭后继续保留简短的诊断日志。"),
+                    [
+                        .control(CWL("调试模式"), icon: ("ant.fill", .systemOrange), self.debugModeSwitch)
+                    ]
+                ),
+                SettingsSection(
+                    CWL("日志存储"),
+                    footer: CWL("清理将删除已保留在存储中的全部日志文件。"),
+                    [
+                        SettingsRow(title: CWL("日志存储占用"), detail: sizeDetail, kind: .info),
+                        .page(CWL("查看日志"), icon: ("doc.text.magnifyingglass", .systemBlue), detail: fileDetail) {
+                            DebugLogViewerController()
+                        },
+                        .action(CWL("分享日志"), icon: ("square.and.arrow.up", .systemBlue)) { [unowned self] in
+                            self.shareStoredLogs()
+                        },
+                        .action(CWL("一键清理日志"), icon: ("trash.fill", .systemRed), destructive: true) { [unowned self] in
+                            self.clearStoredLogs()
+                        }
+                    ]
+                )
+            ]
+        }
+    }
+
+    @objc private func debugModeChanged() {
+        let enabled = debugModeSwitch.isOn
+        LocalDiagnosticLog.isDebugModeEnabled = enabled
+        if enabled {
+            log(CWL("调试模式已开启，正在保留更多诊断日志")) { [weak self] in
+                (self?.settingsNavigation?.topViewController as? SettingsPageController)?.refreshDetails()
+            }
+        } else {
+            log(CWL("调试模式已关闭，继续保留简短的诊断日志"))
+            (settingsNavigation?.topViewController as? SettingsPageController)?.refreshDetails()
+        }
+    }
+
+    private func shareStoredLogs() {
+        LocalDiagnosticLog.export { [weak self] url in
+            guard let self else { return }
+            guard let url else {
+                self.alert(CWL("暂无已存储的日志"), CWL("请先开启「调试模式」并运行后再分享，或在「日志」页面复制当前会话日志。"))
+                return
+            }
+            self.presentShareSheet(for: url)
+        }
+    }
+
+    private func exportOrShareSessionLogs() {
+        LocalDiagnosticLog.export { [weak self] url in
+            guard let self else { return }
+            if let url {
+                self.presentShareSheet(for: url)
+                return
+            }
+            LocalDiagnosticLog.exportTransientLines(self.lines) { [weak self] transientURL in
+                guard let self else { return }
+                guard let transientURL else {
+                    self.alert(CWL("暂无日志"), CWL("当前没有可导出的日志。"))
+                    return
+                }
+                self.presentShareSheet(for: transientURL)
+            }
+        }
+    }
+
+    private func presentShareSheet(for url: URL) {
+        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        var presenter: UIViewController = self
+        while let next = presenter.presentedViewController { presenter = next }
+        sheet.popoverPresentationController?.sourceView = presenter.view
+        sheet.popoverPresentationController?.sourceRect = CGRect(
+            x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1
+        )
+        presenter.present(sheet, animated: true)
+    }
+
+    private func clearStoredLogs() {
+        LocalDiagnosticLog.clear { [weak self] in
+            guard let self else { return }
+            self.reloadVisibleSettings()
+            self.alert(CWL("已清理"), CWL("已清空全部存储日志。"))
+        }
     }
 
     private func instrumentAutoStartSection(control: UISwitch) -> SettingsSection {
@@ -5174,6 +5283,14 @@ extension ReceiverViewController {
             String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self)
         }
         var rows: [SettingsRow] = [
+            .page(CWL("调试模式"), icon: ("ant.fill", .systemOrange), detail: {
+                let summary = LocalDiagnosticLog.storageSummary()
+                let state = LocalDiagnosticLog.isDebugModeEnabled ? CWL("已开启") : CWL("已关闭")
+                if summary.totalBytes > 0 {
+                    return "\(state) · \(DiagnosticLogStore.formatByteCount(summary.totalBytes))"
+                }
+                return state
+            }) { [unowned self] in self.debugModePage() },
             .page(CWL("日志"), icon: ("doc.text.fill", .systemGray)) { [unowned self] in self.logPage() }
         ]
         if supportsNinebotVehicle {
