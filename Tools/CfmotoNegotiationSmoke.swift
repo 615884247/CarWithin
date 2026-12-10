@@ -292,7 +292,7 @@ func cfmoto800MTXSession(identity: TailingIdentity) throws {
     defer { probe.close() }
     let logs = NS150GXBox<[String]>([])
     let phone = TailingPhoneInfo(package: "com.cfmoto.cfmotointernational", versionCode: 18, model: "iPhone",
-                                 systemVersion: "18.0", width: 448, height: 736, rotation: 0)
+                                 systemVersion: "18.0", width: 672, height: 1104, rotation: 0)
     let connection = PxcConnection(localIP: address, targetIP: address, phone: phone, dashboard: "春风 800MT-X",
                                    identityProvider: { identity }, discoversEasyConn: false, variant: .cfmoto800MTX,
                                    heartbeatInterval: 0.25, log: { message in
