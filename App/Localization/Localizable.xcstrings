@@ -26167,19 +26167,19 @@
         }
       }
     },
-    "开启后，运行日志将完整保留到存储，可在 iOS「文件」App（我的 iPhone › CarWithin › Diagnostics）中访问，也可在软件内查看并拉起分享。关闭后，日志不保留到存储。": {
+    "开启后最多保留 4 天的日志，每天最多 4 MB，达到上限时保留较新的记录。关闭后继续保留简短的诊断日志。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When enabled, complete runtime logs are saved to storage and can be accessed in the iOS Files app (On My iPhone > CarWithin > Diagnostics), or viewed and shared in-app. When disabled, logs are not saved to storage."
+            "value": "While enabled, the app keeps up to four days of logs, with up to 4 MB per day. Older entries are trimmed. A shorter diagnostic log continues when disabled."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开启后，运行日志将完整保留到存储，可在 iOS「文件」App（我的 iPhone › CarWithin › Diagnostics）中访问，也可在软件内查看并拉起分享。关闭后，日志不保留到存储。"
+            "value": "开启后最多保留 4 天的日志，每天最多 4 MB，达到上限时保留较新的记录。关闭后继续保留简短的诊断日志。"
           }
         }
       }
@@ -26201,19 +26201,19 @@
         }
       }
     },
-    "文件共 {1}，界面仅预览末尾部分；点击右上角「分享」或在 iOS「文件」App 中可查看完整日志。": {
+    "文件共 {1}，此处预览末尾内容。点按「分享」可导出此文件。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "File size is {1}; showing the tail preview only. Tap Share or open in the iOS Files app to view the full log."
+            "value": "This file is {1}. The preview shows its most recent entries. Tap Share to export it."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "文件共 {1}，界面仅预览末尾部分；点击右上角「分享」或在 iOS「文件」App 中可查看完整日志。"
+            "value": "文件共 {1}，此处预览末尾内容。点按「分享」可导出此文件。"
           }
         }
       }
@@ -26286,19 +26286,19 @@
         }
       }
     },
-    "暂无已存储的日志。\n开启「调试模式」后，运行日志将完整保留到存储，并可在此查看或分享。": {
+    "暂无已存储的日志。\n开启「调试模式」可保留更多诊断日志。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No stored logs yet.\nEnable Debug Mode to save complete runtime logs to storage for viewing and sharing here."
+            "value": "No logs have been stored yet.\\nEnable Debug Mode to keep more diagnostic history."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "暂无已存储的日志。\n开启「调试模式」后，运行日志将完整保留到存储，并可在此查看或分享。"
+            "value": "暂无已存储的日志。\n开启「调试模式」可保留更多诊断日志。"
           }
         }
       }
@@ -26337,36 +26337,36 @@
         }
       }
     },
-    "最近 200 条（调试模式已关闭，日志不保留到存储），不含 Wi-Fi 密码和 MFi 私钥。": {
+    "最近 200 条。调试模式已关闭，诊断日志仍可导出。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Latest 200 entries (Debug Mode is disabled; logs are not saved to storage). Excludes Wi-Fi passwords and MFi private keys."
+            "value": "Last 200 entries. Diagnostic logs can still be exported while Debug Mode is off."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "最近 200 条（调试模式已关闭，日志不保留到存储），不含 Wi-Fi 密码和 MFi 私钥。"
+            "value": "最近 200 条。调试模式已关闭，诊断日志仍可导出。"
           }
         }
       }
     },
-    "最近 200 条（调试模式已开启，完整日志正在保留到存储），不含 Wi-Fi 密码和 MFi 私钥。": {
+    "最近 200 条。调试模式已开启，可以查看和分享已存储的日志。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Latest 200 entries (Debug Mode is enabled; full logs are being saved to storage). Excludes Wi-Fi passwords and MFi private keys."
+            "value": "Last 200 entries. Debug Mode is on, and stored logs can be viewed and shared."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "最近 200 条（调试模式已开启，完整日志正在保留到存储），不含 Wi-Fi 密码和 MFi 私钥。"
+            "value": "最近 200 条。调试模式已开启，可以查看和分享已存储的日志。"
           }
         }
       }
@@ -26439,19 +26439,19 @@
         }
       }
     },
-    "调试模式已关闭，后续日志不保留至存储": {
+    "调试模式已关闭，继续保留简短的诊断日志": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Debug Mode disabled; subsequent logs will not be saved to storage"
+            "value": "Debug Mode is off. A shorter diagnostic log remains enabled."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "调试模式已关闭，后续日志不保留至存储"
+            "value": "调试模式已关闭，继续保留简短的诊断日志"
           }
         }
       }
@@ -26473,19 +26473,19 @@
         }
       }
     },
-    "调试模式已开启，日志将完整保留至存储": {
+    "调试模式已开启，正在保留更多诊断日志": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Debug Mode enabled; logs will be saved in full to storage"
+            "value": "Debug Mode is on. More diagnostic history will be kept."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "调试模式已开启，日志将完整保留至存储"
+            "value": "调试模式已开启，正在保留更多诊断日志"
           }
         }
       }

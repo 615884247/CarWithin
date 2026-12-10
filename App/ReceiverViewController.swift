@@ -5130,8 +5130,8 @@ extension ReceiverViewController {
         let controller = page(CWL("日志")) { [unowned self] in
             let debugEnabled = LocalDiagnosticLog.isDebugModeEnabled
             let footer = debugEnabled
-                ? CWL("最近 200 条（调试模式已开启，完整日志正在保留到存储），不含 Wi-Fi 密码和 MFi 私钥。")
-                : CWL("最近 200 条（调试模式已关闭，日志不保留到存储），不含 Wi-Fi 密码和 MFi 私钥。")
+                ? CWL("最近 200 条。调试模式已开启，可以查看和分享已存储的日志。")
+                : CWL("最近 200 条。调试模式已关闭，诊断日志仍可导出。")
             return [
                 SettingsSection(footer: footer, [.view(logView)]),
                 SettingsSection([
@@ -5168,7 +5168,7 @@ extension ReceiverViewController {
             }
             return [
                 SettingsSection(
-                    footer: CWL("开启后，运行日志将完整保留到存储，可在 iOS「文件」App（我的 iPhone › CarWithin › Diagnostics）中访问，也可在软件内查看并拉起分享。关闭后，日志不保留到存储。"),
+                    footer: CWL("开启后最多保留 4 天的日志，每天最多 4 MB，达到上限时保留较新的记录。关闭后继续保留简短的诊断日志。"),
                     [
                         .control(CWL("调试模式"), icon: ("ant.fill", .systemOrange), self.debugModeSwitch)
                     ]
@@ -5197,11 +5197,11 @@ extension ReceiverViewController {
         let enabled = debugModeSwitch.isOn
         LocalDiagnosticLog.isDebugModeEnabled = enabled
         if enabled {
-            log(CWL("调试模式已开启，日志将完整保留至存储")) { [weak self] in
+            log(CWL("调试模式已开启，正在保留更多诊断日志")) { [weak self] in
                 (self?.settingsNavigation?.topViewController as? SettingsPageController)?.refreshDetails()
             }
         } else {
-            log(CWL("调试模式已关闭，后续日志不保留至存储"))
+            log(CWL("调试模式已关闭，继续保留简短的诊断日志"))
             (settingsNavigation?.topViewController as? SettingsPageController)?.refreshDetails()
         }
     }

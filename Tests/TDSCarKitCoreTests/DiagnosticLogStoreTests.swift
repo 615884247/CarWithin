@@ -39,7 +39,7 @@ final class DiagnosticLogStoreTests: XCTestCase {
         XCTAssertEqual(DiagnosticLogStore.formatByteCount(0), "0 字节")
     }
 
-    func testEnabledDebugModeRetainsFullLogsWithoutTruncationOrRotation() throws {
+    func testEnabledDebugModeRetainsCompleteEntriesWithinQuota() throws {
         store.isDebugModeEnabled = true
         let day1 = Date(timeIntervalSince1970: 1_796_256_000) // 2026-12-03T00:00:00Z
         let longPayload = String(repeating: "A", count: 12_000)
@@ -48,7 +48,7 @@ final class DiagnosticLogStoreTests: XCTestCase {
         let write1 = expectation(description: "write1")
         let write2 = expectation(description: "write2")
         let write3 = expectation(description: "write3")
-        store.append("first line password=secret123", date: day1) { write1.fulfill() }
+        store.append(#"first line password=secret123 {"pairingKey":"space secret"}"#, date: day1) { write1.fulfill() }
         store.append(longPayload, date: day1) { write2.fulfill() }
         store.append(largeBlock, date: day1) { write3.fulfill() }
         wait(for: [write1, write2, write3], timeout: 5)
@@ -64,6 +64,7 @@ final class DiagnosticLogStoreTests: XCTestCase {
         let content = try String(contentsOf: files[0].url, encoding: .utf8)
         XCTAssertTrue(content.contains("first line password=<redacted>"))
         XCTAssertFalse(content.contains("secret123"))
+        XCTAssertFalse(content.contains("space secret"))
         XCTAssertTrue(content.contains(longPayload))
         XCTAssertTrue(content.contains(largeBlock))
 
@@ -76,6 +77,38 @@ final class DiagnosticLogStoreTests: XCTestCase {
             previewExp.fulfill()
         }
         wait(for: [previewExp], timeout: 2)
+    }
+
+    func testDebugRetentionKeepsRecentEntriesAndFourDailyFiles() throws {
+        store.isDebugModeEnabled = true
+        let firstDay = Date(timeIntervalSince1970: 1_796_256_000)
+        for day in 0..<5 {
+            store.append("day \(day)", date: firstDay.addingTimeInterval(Double(day) * 86_400))
+        }
+        let today = firstDay.addingTimeInterval(4 * 86_400)
+        let payload = String(repeating: "測", count: 340_000)
+        for index in 0..<6 {
+            store.append("entry \(index): " + payload, date: today)
+        }
+        let files = store.listFiles()
+        XCTAssertEqual(files.count, 4)
+        XCTAssertFalse(files.contains { $0.name == DiagnosticLogStore.fileName(for: firstDay) })
+        let latest = try XCTUnwrap(files.first)
+        XCTAssertLessThanOrEqual(latest.sizeBytes, 4 * 1024 * 1024)
+        let contents = try String(contentsOf: latest.url, encoding: .utf8)
+        XCTAssertTrue(contents.hasPrefix("entry "))
+        XCTAssertTrue(contents.contains("entry 5: " + payload))
+    }
+
+    func testBasicRollingLogRemainsAvailableAfterDebugModeIsDisabled() {
+        let basicStore = DiagnosticLogStore(directory: logDirectory, userDefaults: defaults, keepsBasicLog: true)
+        basicStore.append("retained before debug mode")
+        XCTAssertEqual(basicStore.listFiles().map(\.name), ["current.log"])
+        basicStore.isDebugModeEnabled = true
+        basicStore.append("debug entry")
+        basicStore.isDebugModeEnabled = false
+        basicStore.append("retained after debug mode")
+        XCTAssertEqual(basicStore.storageSummary().fileCount, 2)
     }
 
     func testDisablingDebugModeStopsWritingWhilePreservingExistingUntilCleared() {

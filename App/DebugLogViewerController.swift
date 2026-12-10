@@ -65,7 +65,7 @@ final class DebugLogViewerController: UIViewController {
         textView.alwaysBounceVertical = true
         textView.translatesAutoresizingMaskIntoConstraints = false
 
-        emptyLabel.text = CWL("暂无已存储的日志。\n开启「调试模式」后，运行日志将完整保留到存储，并可在此查看或分享。")
+        emptyLabel.text = CWL("暂无已存储的日志。\n开启「调试模式」可保留更多诊断日志。")
         emptyLabel.font = .preferredFont(forTextStyle: .subheadline)
         emptyLabel.textColor = .secondaryLabel
         emptyLabel.textAlignment = .center
@@ -171,7 +171,7 @@ final class DebugLogViewerController: UIViewController {
                 return
             }
             if preview.isTruncated {
-                self.noticeLabel.text = CWL("文件共 {1}，界面仅预览末尾部分；点击右上角「分享」或在 iOS「文件」App 中可查看完整日志。", [
+                self.noticeLabel.text = CWL("文件共 {1}，此处预览末尾内容。点按「分享」可导出此文件。", [
                     DiagnosticLogStore.formatByteCount(preview.totalBytes)
                 ])
                 self.noticeLabel.isHidden = false

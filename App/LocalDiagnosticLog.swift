@@ -1,11 +1,12 @@
 import Foundation
 
 /// App-wide diagnostic log store backed by `Documents/Diagnostics`.
-/// Persists complete logs only when Debug Mode is enabled; excluded from iCloud backups.
+/// Keeps a short rolling log and retains more history in Debug Mode. Excluded from backups.
 enum LocalDiagnosticLog {
     private static let store = DiagnosticLogStore(
         directory: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Diagnostics", isDirectory: true)
+            .appendingPathComponent("Diagnostics", isDirectory: true),
+        keepsBasicLog: true
     )
 
     static var isDebugModeEnabled: Bool {
