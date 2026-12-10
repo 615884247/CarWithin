@@ -1,6 +1,6 @@
 # CarWithin
 
-[English](README.en.md) · **简体中文** · [官网与车型查询](https://xmz28.github.io/CarWithin/)
+[English](README.en.md) · **简体中文** · [官网与车型查询](https://www.carwithin.top/)
 
 [![Platform: iOS 16.0+](https://img.shields.io/badge/iOS-16.0%2B-blue)](#下载与安装) [![Status: released](https://img.shields.io/badge/status-released-brightgreen)](#快速开始) [![Release](https://img.shields.io/github/v/release/xmz28/CarWithin?label=release)](https://github.com/xmz28/CarWithin/releases/tag/v1.1.1)
 
@@ -10,7 +10,7 @@ CarWithin 在同一台 iPhone 上启动、显示和触控本机 CarPlay。你可
 
 ## 下载与安装
 
-**CarWithin 官方下载入口：** 请从本仓库的 [GitHub Releases](https://github.com/xmz28/CarWithin/releases) 或 [项目官网](https://xmz28.github.io/CarWithin/#download) 下载。APK、IPA 和对应源码均以发布页附件为准。
+**CarWithin 官方下载入口：** 请从本仓库的 [GitHub Releases](https://github.com/xmz28/CarWithin/releases) 或 [项目官网](https://www.carwithin.top/#download) 下载。APK、IPA 和对应源码均以发布页附件为准。
 
 ### iPhone / iPad
 
@@ -82,7 +82,7 @@ flowchart LR
 
 各车型的完整分步连接顺序、端口说明与限制请见 **[各车型仪表连接步骤与实测说明](docs/dashboards/README.md)**。你也可以在「设置 → 车型预设」导入第三方 `.cwprofile` 预设包（详见 [车型预设包规范](docs/vehicle-presets.md) 与 [`Examples/VehiclePresets`](Examples/VehiclePresets)）。
 
-> 标有「实验档」表示尚缺少该档位的实车出画记录，或持续稳定性仍待实车复测。下表与[官网车型查询](https://xmz28.github.io/CarWithin/#compatibility)均由 [`docs/data/vehicles.json`](docs/data/vehicles.json) 同源生成。
+> 标有「实验档」表示尚缺少该档位的实车出画记录，或持续稳定性仍待实车复测。下表与[官网车型查询](https://www.carwithin.top/#compatibility)均由 [`docs/data/vehicles.json`](docs/data/vehicles.json) 同源生成。
 
 <!-- BEGIN VEHICLE_TABLE -->
 | 品牌 / 车型与尺寸 | 状态 | 连接方式与默认 IP | 官方 App 配合 | 最低版本 | 说明与文档 |

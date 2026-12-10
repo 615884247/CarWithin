@@ -1,6 +1,6 @@
 # CarWithin
 
-**English** · [简体中文](README.md) · [Website & Compatibility](https://xmz28.github.io/CarWithin/)
+**English** · [简体中文](README.md) · [Website & Compatibility](https://www.carwithin.top/)
 
 [![Platform: iOS 16.0+](https://img.shields.io/badge/iOS-16.0%2B-blue)](#download-and-install) [![Status: released](https://img.shields.io/badge/status-released-brightgreen)](#quick-start) [![Release](https://img.shields.io/github/v/release/xmz28/CarWithin?label=release)](https://github.com/xmz28/CarWithin/releases/tag/v1.1.1)
 
@@ -10,7 +10,7 @@ CarWithin runs CarPlay on the same iPhone that generates its interface. Use CarP
 
 ## Download and install
 
-**Official CarWithin downloads:** Get the app from this repository’s [GitHub Releases](https://github.com/xmz28/CarWithin/releases) or [project website](https://xmz28.github.io/CarWithin/#download). Release assets include the APK, IPA, and matching source archives.
+**Official CarWithin downloads:** Get the app from this repository’s [GitHub Releases](https://github.com/xmz28/CarWithin/releases) or [project website](https://www.carwithin.top/#download). Release assets include the APK, IPA, and matching source archives.
 
 ### iPhone / iPad
 
@@ -82,7 +82,7 @@ flowchart LR
 
 For step-by-step connection instructions, startup order, and port details per brand, see **[Dashboard Connection Steps & Road-Test Notes](docs/dashboards/README.en.md)**. You can also import external `.cwprofile` presets under Settings → Vehicle Presets (see [vehicle preset specification](docs/vehicle-presets.md) and [`Examples/VehiclePresets`](Examples/VehiclePresets)).
 
-> Entries marked **Experimental** still need on-dashboard video verification or extended stability testing. Both the table below and the [website compatibility search](https://xmz28.github.io/CarWithin/#compatibility) are generated from [`docs/data/vehicles.json`](docs/data/vehicles.json).
+> Entries marked **Experimental** still need on-dashboard video verification or extended stability testing. Both the table below and the [website compatibility search](https://www.carwithin.top/#compatibility) are generated from [`docs/data/vehicles.json`](docs/data/vehicles.json).
 
 <!-- BEGIN VEHICLE_TABLE -->
 | Brand / Dashboard | Status | Connection & Default IP | Official App Requirement | Min Version | Notes & Guide |
