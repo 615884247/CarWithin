@@ -263,6 +263,26 @@ struct TailingTests {
             try expect(try video.readExactly(4, timeout: 2).uint32LE(0) == UInt32(accessUnit.count), "250RR pull response length")
             try expect(try video.readExactly(accessUnit.count, timeout: 2) == accessUnit, "250RR pull response data")
         }
+        // Reopening the stream discards old queued pulls. A frame being prepared
+        // for an earlier pull must not be sent after the restart acknowledgement.
+        try media.write(TailingProtocol.auxiliary(114) + TailingProtocol.auxiliary(114))
+        let oldGeneration = try connection.waitForH264Request()
+        let restartToken: UInt32 = 7
+        try media.write(TailingProtocol.auxiliary(112, token: restartToken))
+        let restart = try TailingProtocol.readAuxiliary { try media.readExactly($0, timeout: 2) }
+        try expect(restart.command == 113 && restart.token == restartToken, "250RR restart acknowledgement")
+        let newGeneration = connection.streamGeneration
+        try expect(newGeneration == oldGeneration + 1, "250RR increments stream generation")
+        try expect(!connection.hasQueuedVogePull(generation: newGeneration), "250RR restart clears old pulls")
+        try expect(try !connection.sendVogeVideo(accessUnit, keyframe: true, generation: oldGeneration), "250RR rejects stale reply")
+        try media.write(TailingProtocol.auxiliary(114) + TailingProtocol.auxiliary(114))
+        try expect(try connection.waitForH264Request() == newGeneration, "250RR first pull belongs to restarted stream")
+        try connection.sendVogeVideo(accessUnit, keyframe: true, generation: newGeneration)
+        try expect(try video.readExactly(4 + accessUnit.count, timeout: 2).suffix(accessUnit.count) == accessUnit,
+                   "250RR restarted stream begins with the new video reply")
+        try expect(try connection.waitForH264Request() == newGeneration, "250RR second restart pull is retained")
+        try connection.sendVogeVideo(nil, generation: newGeneration)
+        try expect(try video.readExactly(4, timeout: 2) == Data(repeating: 0, count: 4), "250RR empty reply framing")
         _ = try readControl(0x70000000, from: secondControl)
         control.close()
         // Keep pulling past the approximately five-second reset observed on the bike.
