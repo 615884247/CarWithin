@@ -32,6 +32,7 @@ final class TailingConnection implements AutoCloseable {
     private boolean loggedP2cHeartbeatAck;
     private boolean loggedMediaHeartbeat;
     private boolean zeeho(){return profile.isZeeho();}
+    private boolean qj550Es(){return profile.qj550Es();}
     private int videoPort(){return profile.zontes150D()?10710:10920;}
     private int mediaPort(){return profile.zontes150D()?10711:10921;}
     private volatile int mediaWidth,mediaHeight;
@@ -159,9 +160,23 @@ final class TailingConnection implements AutoCloseable {
                     case 0x10010:
                         JSONObject info=json(m);
                         String name=info.optString("HUName");
-                        if(zeeho() ? !DeviceCatalog.matchesZeehoHuName(route.target().name(), name)
-                                || !info.optBoolean("supportScreenMirroring")
-                                : !"TL-DASH-V2".equals(name))
+                        boolean mirroring=info.optBoolean("supportScreenMirroring");
+                        // 仅当当前选中的是 550ES 专用档位（profile.qj550Es 标记）才走独立名称校验；
+                        // 不能按热点前缀推断，否则“显示全部”里在其他极核/钱江档手选 qj_moto 热点时会误用本规则。
+                        // 其余 zeeho 档位保持极核原厂规则；两类 zeeho 路径都要求 supportScreenMirroring=true。
+                        boolean qj550Es = qj550Es();
+                        boolean nameOk = zeeho()
+                                ? (qj550Es
+                                    ? DeviceCatalog.matchesQj550EsHuName(route.target().name(), name)
+                                    : DeviceCatalog.matchesZeehoHuName(route.target().name(), name))
+                                : "TL-DASH-V2".equals(name);
+                        // 日志仅记录必要的名称与能力位，不打印 HUID 或完整原始报文（隐私）。
+                        listener.log(brand()+" 0x10010 仪表上报：HUName="+name
+                                +"，supportScreenMirroring="+mirroring
+                                +(qj550Es?"，赛550ES专用档位":""));
+                        // zeeho 路径（含赛 550ES）要求名称匹配且支持投屏；TL-DASH-V2 路径仅校验名称，保持原行为。
+                        boolean capabilityOk = !zeeho() || mirroring;
+                        if(!nameOk || !capabilityOk)
                             throw new IOException("仪表身份或投屏能力与所选配置不一致");
                         String huid=info.optString("HUID");if(huid.isEmpty())throw new IOException("仪表未提供会话身份");
                         instrumentIdentity=huid;response=phoneInfo(huid);identified.countDown();listener.log(brand()+"能力已核对："+name);break;
