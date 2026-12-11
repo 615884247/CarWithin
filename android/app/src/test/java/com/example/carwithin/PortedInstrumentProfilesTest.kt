@@ -71,6 +71,8 @@ class PortedInstrumentProfilesTest {
         // 550ES 专用 HUName 校验：接受实测供应商代号与热点名本身，拒绝空/空白与无关字符串。
         assertTrue(DeviceCatalog.matchesQj550EsHuName("qj_moto_P2P_4410", "GZLH03-DC0D"))
         assertTrue(DeviceCatalog.matchesQj550EsHuName("qj_moto_P2P_4410", "qj_moto_P2P_4410"))
+        assertFalse(DeviceCatalog.matchesQj550EsHuName("qj_moto_P2P_4410", "qj_moto_P2P_4411"))
+        assertFalse(DeviceCatalog.matchesQj550EsHuName("DIRECT-9c4hIpQe5", "GZLH03-DC0D"))
         assertFalse(DeviceCatalog.matchesQj550EsHuName("qj_moto_P2P_4410", ""))
         assertFalse(DeviceCatalog.matchesQj550EsHuName("qj_moto_P2P_4410", "   "))
         assertFalse(DeviceCatalog.matchesQj550EsHuName("qj_moto_P2P_4410", "CFDL01-AB12"))

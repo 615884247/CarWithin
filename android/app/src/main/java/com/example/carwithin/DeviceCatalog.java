@@ -37,12 +37,10 @@ public final class DeviceCatalog {
      * 注意：本方法只做匹配，不打印 HUID 等身份字段。
      */
     static boolean matchesQj550EsHuName(String selectedName, String huName) {
-        if (huName == null) return false;
+        if (!qj550EsCandidate(selectedName) || huName == null) return false;
         String name = huName.trim();
-        if (name.isEmpty()) return false;
         return name.matches("(?i)GZLH[0-9]{2}-[A-Fa-f0-9]{4}")
-                || name.matches("(?i)qj_moto_p2p_[A-Za-z0-9]+")
-                || (selectedName != null && selectedName.equals(name));
+                || selectedName.equalsIgnoreCase(name);
     }
 
     public static boolean shouquCandidate(String name) {
