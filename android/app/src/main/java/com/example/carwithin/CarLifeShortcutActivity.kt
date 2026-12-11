@@ -14,18 +14,28 @@ internal enum class CarLifeShortcut(val id: String, val label: String, val icon:
 
     companion object {
         private const val REQUEST = "com.example.carwithin.extra.CARLIFE_SHORTCUT_REQUEST"
+        // Give the trampoline its own short-lived task. Reusing a finished shortcut task
+        // can bring its existing main window forward without delivering the command again.
+        private const val ENTRY_FLAGS = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK
         private var pending: Pair<String, CarLifeShortcut>? = null
 
         fun publish(activity: Activity) {
             val manager = activity.getSystemService(ShortcutManager::class.java) ?: return
             runCatching {
                 if (manager.isRateLimitingActive || manager.maxShortcutCountPerActivity < entries.size) return
-                if (entries.all { command -> manager.dynamicShortcuts.any { it.id == command.id } }) return
+                val registered = manager.dynamicShortcuts
+                if (entries.all { command ->
+                        registered.any { shortcut ->
+                            shortcut.id == command.id && shortcut.intent?.flags == ENTRY_FLAGS
+                        }
+                    }) return
                 manager.addDynamicShortcuts(entries.map { command ->
                     ShortcutInfo.Builder(activity, command.id)
                         .setShortLabel(command.label)
                         .setIcon(Icon.createWithResource(activity, command.icon))
-                        .setIntent(Intent(activity, CarLifeShortcutActivity::class.java).setAction(command.id))
+                        .setIntent(Intent(activity, CarLifeShortcutActivity::class.java)
+                            .setAction(command.id)
+                            .addFlags(ENTRY_FLAGS))
                         .build()
                 })
             }
@@ -35,7 +45,8 @@ internal enum class CarLifeShortcut(val id: String, val label: String, val icon:
             val request = UUID.randomUUID().toString()
             pending = request to command
             activity.startActivity(Intent(activity, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(REQUEST, request))
         }
 
