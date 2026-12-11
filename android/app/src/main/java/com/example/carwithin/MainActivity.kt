@@ -167,6 +167,7 @@ class MainActivity : ComponentActivity() {
         override fun onServiceConnected(name: ComponentName, binder: IBinder) {
             projection = (binder as ProjectionService.LocalBinder).service
             if (resumed) projection?.resumeAntBattery()
+            runCarLifeShortcut()
         }
 
         override fun onServiceDisconnected(name: ComponentName) {
@@ -287,6 +288,7 @@ class MainActivity : ComponentActivity() {
         preferredHost = LocalCarLifeHost.entries.firstOrNull { it.name == savedHost }
         bound = bindService(Intent(this, ProjectionService::class.java), connection, Context.BIND_AUTO_CREATE)
         setContent { CarWithinTheme { Interface() } }
+        CarLifeShortcut.publish(this)
     }
 
     override fun onResume() {
@@ -298,6 +300,32 @@ class MainActivity : ComponentActivity() {
         honorAdapterNeedsHost = LocalCarLifeHost.honorAdapterNeedsSeparateHost { name ->
             runCatching { packageManager.getPackageInfo(name, 0) }.isSuccess
         }
+        runCarLifeShortcut()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        runCarLifeShortcut()
+    }
+
+    private fun runCarLifeShortcut() {
+        val service = projection ?: return
+        if (!resumed) return
+        when (CarLifeShortcut.consume(intent)) {
+            CarLifeShortcut.START -> startLocalCarLife(service)
+            CarLifeShortcut.STOP -> service.stopCarLife()
+            null -> Unit
+        }
+    }
+
+    private fun startLocalCarLife(service: ProjectionService) {
+        val host = selectedHost
+        if (!service.startCarLife(withInstrument = true, canReconnect = hasWifiPermission(), host = host)) return
+        service.setFullAmapPending(fullAmapEnabled)
+        if (fullAmapEnabled && !unrestricted) service.record("省电策略未设为无限制，锁屏后 CarLife 会断流")
+        if (host == null) service.record("请手动打开系统车联组件或独立百度 CarLife+")
+        else host.launch(this, service::record)
     }
 
     override fun onPause() {
@@ -951,15 +979,7 @@ class MainActivity : ComponentActivity() {
                 Button(
                     onClick = {
                         if (state.carLifeRunning) service.stopCarLife()
-                        else {
-                            val host = selectedHost
-                            if (service.startCarLife(withInstrument = true, canReconnect = hasWifiPermission(), host = host)) {
-                                service.setFullAmapPending(fullAmapEnabled)
-                                if (fullAmapEnabled && !unrestricted) service.record("省电策略未设为无限制，锁屏后 CarLife 会断流")
-                                if (host == null) service.record("请手动打开系统车联组件或独立百度 CarLife+")
-                                else host.launch(this@MainActivity, service::record)
-                            }
-                        }
+                        else startLocalCarLife(service)
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     shape = RoundedCornerShape(15.dp),
