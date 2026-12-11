@@ -21,7 +21,7 @@ CarWithin runs CarPlay on the same iPhone that generates its interface. Use CarP
 
 ### Android
 
-[Download Android 1.1.0 APK](https://github.com/xmz28/CarWithin/releases/download/android-v1.1.0/CarWithin-Android-1.1.0.apk) · [Release notes](https://github.com/xmz28/CarWithin/releases/tag/android-v1.1.0) · [Matching source](https://github.com/xmz28/CarWithin/releases/download/android-v1.1.0/CarWithin-Android-1.1.0-source.zip) · [Setup and dashboard compatibility](android/README.en.md)
+[Download Android 1.1.2 APK](https://github.com/xmz28/CarWithin/releases/download/android-v1.1.2/CarWithin-Android-1.1.2.apk) · [Release notes](https://github.com/xmz28/CarWithin/releases/tag/android-v1.1.2) · [Matching source](https://github.com/xmz28/CarWithin/releases/download/android-v1.1.2/CarWithin-Android-1.1.2-source.zip) · [Setup and dashboard compatibility](android/README.en.md)
 
 - Requires Android 8.0+. Running CarLife on the same phone requires a compatible CarLife component. Existing users can update under Settings → About → Check for updates.
 
