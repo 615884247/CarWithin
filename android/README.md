@@ -6,7 +6,7 @@ CarWithin 在同一台 Android 手机上接收系统 CarLife 画面，支持手�
 
 ## 下载与安装
 
-当前公开版本为 **1.1.0（构建 7）**。下载 APK 后在手机上打开并按系统提示安装。最低安装目标为 Android 8.0（API 26）。同机 CarLife 可使用 OPPO Car+、小米 CarWith、vivo Jovi InCar 或独立百度 CarLife+。本次在 Redmi K30 5G（Android 13）搭配独立百度 CarLife+ 8.9.5 和普通九号五寸仪表验证出画、音乐有声和停止后恢复。其他宿主与机型组合请按实际设备验证。 [下载 APK](https://github.com/xmz28/CarWithin/releases/download/android-v1.1.0/CarWithin-Android-1.1.0.apk) · [发布说明](https://github.com/xmz28/CarWithin/releases/tag/android-v1.1.0)
+当前公开版本为 **1.1.2（构建 8）**。下载 APK 后在手机上打开并按系统提示安装。最低安装目标为 Android 8.0（API 26）。同机 CarLife 可使用 OPPO Car+、小米 CarWith、vivo Jovi InCar 或独立百度 CarLife+。此前在 Redmi K30 5G（Android 13）搭配独立百度 CarLife+ 8.9.5 和普通九号五寸仪表验证出画、音乐有声和停止后恢复。其他宿主与机型组合请按实际设备验证。 [下载 APK](https://github.com/xmz28/CarWithin/releases/download/android-v1.1.2/CarWithin-Android-1.1.2.apk) · [发布说明](https://github.com/xmz28/CarWithin/releases/tag/android-v1.1.2)
 
 已安装公开版的用户可从「设置 → 关于 → 检查更新」升级，也可以下载本页 APK 覆盖安装。应用支持检查独立 Android Release 和含 Android 清单的双端 Release。点「下载 APK」会打开浏览器，再由 Android 确认安装。
 
@@ -18,6 +18,8 @@ CarWithin 在同一台 Android 手机上接收系统 CarLife 画面，支持手�
 2. 在 CarWithin 首页打开「当前输出」，选择仪表类型，扫描并连接自己的仪表。首次扫描按系统提示授予附近设备或位置权限。
 3. 回首页点「启动本机 CarLife」。可在「设置 → CarLife → 本机车联组件」保留自动识别或手动选择已安装的组件。按所选组件的提示开始连接，然后返回 CarWithin 查看界面或切换全屏。应用会向已连接的仪表发送画面，后续启动也会尝试重连上次成功连接的仪表。
 4. 无画面时，从「当前输出」先测试动态测试图。使用结束后，在首页停止 CarLife。
+
+首次打开应用后，也可以长按桌面 CarWithin 图标，选择「启动 CarLife」或「停止 CarLife」。
 
 「设置 → 画面帧率」可选 20、30 或 60 FPS，用于本机 CarLife。实际帧率取决于手机和仪表。其他仪表沿用各自的投屏预设。
 
@@ -69,7 +71,7 @@ BMS 继续仅读取数据。1.0.10 完善部分设备的保护、告警及 MOS �
 
 ## 从源码构建
 
-复现公开 APK 时，从 `android-v1.1.0` 标签取得源码，再用 Android Studio 打开其中的 `android/`。需要 JDK 21 和 Android SDK 37。首次构建由 Gradle Wrapper 下载对应版本和依赖。 [对应源码](https://github.com/xmz28/CarWithin/tree/android-v1.1.0/android) · [源码 ZIP](https://github.com/xmz28/CarWithin/releases/download/android-v1.1.0/CarWithin-Android-1.1.0-source.zip)
+复现公开 APK 时，从 `android-v1.1.2` 标签取得源码，再用 Android Studio 打开其中的 `android/`。需要 JDK 21 和 Android SDK 37。首次构建由 Gradle Wrapper 下载对应版本和依赖。 [对应源码](https://github.com/xmz28/CarWithin/tree/android-v1.1.2/android) · [源码 ZIP](https://github.com/xmz28/CarWithin/releases/download/android-v1.1.2/CarWithin-Android-1.1.2-source.zip)
 
 ```powershell
 .\gradlew.bat testDebugUnitTest lintDebug assembleDebug
@@ -77,4 +79,4 @@ BMS 继续仅读取数据。1.0.10 完善部分设备的保护、告警及 MOS �
 
 Linux 或 macOS 使用 ./gradlew，参数相同。Debug APK 位于 app/build/outputs/apk/debug/。正式发行包使用发布者自己的发行签名；应用版本和构建号定义在 app/build.gradle.kts。
 
-代码按仓库的 [AGPL-3.0](../LICENSE) 发布。复用模块和第三方文本见 [Android 第三方声明](https://github.com/xmz28/CarWithin/blob/android-v1.1.0/android/THIRD_PARTY_NOTICES.md)。
+代码按仓库的 [AGPL-3.0](../LICENSE) 发布。复用模块和第三方文本见 [Android 第三方声明](https://github.com/xmz28/CarWithin/blob/android-v1.1.2/android/THIRD_PARTY_NOTICES.md)。
