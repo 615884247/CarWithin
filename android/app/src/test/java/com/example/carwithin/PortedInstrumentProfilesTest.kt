@@ -11,6 +11,19 @@ import org.junit.Test
 
 class PortedInstrumentProfilesTest {
     @Test
+    fun nwf150UsesItsOwnHotspotAndAPCanvas() {
+        val nwf150 = InstrumentModel.HONDA_NWF150
+        val profile = requireNotNull(nwf150.profile)
+        assertEquals(StreamProfile.Transport.NS150GX_TCP, profile.transport())
+        assertEquals(600 to 726, profile.width() to profile.height())
+        assertEquals("192.168.0.1", nwf150.apGateway)
+        assertTrue(nwf150.supportsAp && nwf150.usesNamedAp)
+        assertTrue(nwf150.matches("NWF150-12ABCD"))
+        assertFalse(nwf150.matches("NWG150-12ABCD"))
+        assertFalse(InstrumentModel.HONDA_NS150GX.matches("NWF150-12ABCD"))
+    }
+
+    @Test
     fun zontesCaptureRequiresTheCurrentIdentityAndReturnsAnEightByteReply() {
         val signed = byteArrayOf(1, 2, 3)
         val body = ByteBuffer.allocate(32).order(ByteOrder.LITTLE_ENDIAN)
