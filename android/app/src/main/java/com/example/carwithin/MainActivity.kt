@@ -137,7 +137,7 @@ private val instrumentBrands = listOf(
     "极核" to listOf(InstrumentModel.ZEEHO, InstrumentModel.ZEEHO_AE5I, InstrumentModel.ZEEHO_SEPLUS, InstrumentModel.ZEEHO_AE2, InstrumentModel.ZEEHO_AE4I, InstrumentModel.ZEEHO_AE6, InstrumentModel.ZEEHO_AE3),
     "春风" to listOf(InstrumentModel.CFMOTO_5, InstrumentModel.CFMOTO_62, InstrumentModel.CFMOTO_700MT,
         InstrumentModel.CFMOTO_800MT, InstrumentModel.CFMOTO_800MTX, InstrumentModel.CFMOTO_675SRR, InstrumentModel.CFMOTO_500SR),
-    "本田" to listOf(InstrumentModel.HONDA_NS150LA, InstrumentModel.HONDA_NS125LA, InstrumentModel.HONDA_NS150GX, InstrumentModel.HONDA_NWG150, InstrumentModel.HONDA_NWF150),
+    "本田" to listOf(InstrumentModel.HONDA_NS150LA, InstrumentModel.HONDA_NS125LA, InstrumentModel.HONDA_NS150GX, InstrumentModel.HONDA_NWG150, InstrumentModel.HONDA_NWF150, InstrumentModel.WUYANG_NWT150_PRO_2025),
     "赛科龙" to listOf(InstrumentModel.ZONGSHEN_RT150E),
     "贝纳利" to listOf(InstrumentModel.BENELLI_TRK, InstrumentModel.BENELLI_552X_2024),
     "无极" to listOf(InstrumentModel.VOGE_DS800X, InstrumentModel.VOGE_SR150C),
@@ -962,8 +962,10 @@ class MainActivity : ComponentActivity() {
                         Text(
                             when {
                                 state.carLifeRunning -> state.source
-                                else -> selectedHost?.title ?: if (honorAdapterNeedsHost)
-                                    "荣耀内置转换盒不支持同机连接" else "需要兼容车联组件"
+                                selectedHost != null -> selectedHost?.title.orEmpty()
+                                LocalCarLifeHost.HONOR in installedHosts -> "请在设置中选择荣耀车联（实验）"
+                                honorAdapterNeedsHost -> "荣耀内置转换盒不支持同机连接"
+                                else -> "需要兼容车联组件"
                             },
                             style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
                         )
@@ -971,7 +973,8 @@ class MainActivity : ComponentActivity() {
                 }
                 if (!state.carLifeRunning && selectedHost == null && honorAdapterNeedsHost) {
                     Text(
-                        "请在荣耀应用市场安装独立百度 CarLife+（包名 com.baidu.carlife），再返回重试。",
+                        if (LocalCarLifeHost.HONOR in installedHosts) "可手动选择荣耀车联，也可安装独立百度 CarLife+。"
+                        else "请在荣耀应用市场安装独立百度 CarLife+（包名 com.baidu.carlife），再返回重试。",
                         color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -1165,12 +1168,16 @@ class MainActivity : ComponentActivity() {
             return
         }
         var editingArea by remember(state.model) { mutableStateOf(false) }
+        var readingInstrumentQr by remember(state.model) { mutableStateOf(false) }
+        if (readingInstrumentQr) InstrumentQrDialog { readingInstrumentQr = false }
         Group("输出设置") {
             ModelSelector(service, state)
             Rule()
             Setting(Icons.Outlined.Build, Gray, "显示区域", enabled = !state.outputRunning) { editingArea = true }
             Rule()
             Setting(Icons.Outlined.CheckCircle, Blue, state.connection)
+            Rule()
+            Setting(Icons.Outlined.Share, Indigo, "仪表二维码") { readingInstrumentQr = true }
             if (!state.connected && !state.connecting && !state.model.usesEasyConnBle) {
                 Rule()
                 Setting(Icons.Outlined.Search, Blue, "扫描仪表", onClick = ::scan)
