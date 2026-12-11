@@ -11,6 +11,20 @@ import org.junit.Test
 
 class PortedInstrumentProfilesTest {
     @Test
+    fun nwt150Pro2025UsesAnExplicitAPAndOnlyItsOwnAdditionalControlAck() {
+        val model = InstrumentModel.WUYANG_NWT150_PRO_2025
+        val profile = requireNotNull(model.profile)
+        assertTrue(model.supportsAp)
+        assertFalse(model.usesNamedAp)
+        assertEquals("192.168.49.1", model.apGateway)
+        assertEquals(1024 to 608, profile.width() to profile.height())
+        assertTrue(profile.easyConn())
+        assertTrue(TailingConnection.isNwtClientInfoAck(profile, 0x10040))
+        assertFalse(TailingConnection.isNwtClientInfoAck(profile, 0x103b0))
+        assertFalse(TailingConnection.isNwtClientInfoAck(requireNotNull(InstrumentModel.HONDA_NWG150.profile), 0x10040))
+    }
+
+    @Test
     fun nwf150UsesItsOwnHotspotAndAPCanvas() {
         val nwf150 = InstrumentModel.HONDA_NWF150
         val profile = requireNotNull(nwf150.profile)

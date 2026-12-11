@@ -327,12 +327,20 @@ final class TailingConnection implements AutoCloseable {
         }
         return out;
     }
+    static boolean isNwtClientInfoAck(StreamProfile profile, int command) {
+        return profile.nwt150Pro2025() && command == 0x10040;
+    }
+
     private void easyConnControl(Socket socket) throws Exception {
         socket.setSoTimeout(0);
         boolean keepaliveStarted = false;
         while (!closed) {
             TailingProtocol.Message request=TailingProtocol.read(socket.getInputStream(),true);
             int command=request.command();
+            if (isNwtClientInfoAck(profile, command)) {
+                sendControl(socket, command + 1, request.id(), null);
+                continue;
+            }
             if (profile.cfmoto800Mtx() && !keepaliveStarted && (command==0x10000 || command==0x20000)) {
                 keepaliveStarted = true;
                 threads.execute(() -> cfmotoKeepalive(socket));
@@ -414,7 +422,8 @@ final class TailingConnection implements AutoCloseable {
                     if (!profile.zontes150D()) continue;
                 }
                 case 0x10450 -> {
-                    if (!profile.hondaWake() && !profile.hondaTft() && !profile.easyConnBle() && !profile.cfmoto800Mtx() && !profile.zontes150D()) continue;
+                    if (!profile.hondaWake() && !profile.hondaTft() && !profile.easyConnBle() && !profile.cfmoto800Mtx()
+                        && !profile.zontes150D() && !profile.nwt150Pro2025()) continue;
                     listener.log("EasyConn 10922 收到时间同步 0x10450");
                     long now=System.currentTimeMillis();
                     TimeZone zone=TimeZone.getDefault();
