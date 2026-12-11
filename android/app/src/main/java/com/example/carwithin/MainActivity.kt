@@ -11,6 +11,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.hardware.display.DisplayManager
 import android.graphics.Bitmap
@@ -39,9 +40,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
@@ -422,21 +425,39 @@ class MainActivity : ComponentActivity() {
                 window.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
             }
         }
+        val fullscreenLandscape = page == Page.FULLSCREEN && !floatingPreview && service != null && state.width >= state.height
+        DisposableEffect(fullscreenLandscape) {
+            requestedOrientation = if (fullscreenLandscape) {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+            onDispose {
+                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        }
         if (inFullscreen) {
-            Box(Modifier.fillMaxSize().background(UiColor(0xFF030819))) {
-                Box(Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(state.width.toFloat() / state.height)) {
+            BoxWithConstraints(Modifier.fillMaxSize().background(UiColor(0xFF030819))) {
+                val videoRatio = state.width.toFloat() / state.height.coerceAtLeast(1)
+                val containerRatio = if (maxHeight > 0.dp) maxWidth / maxHeight else videoRatio
+                val fit = if (containerRatio > videoRatio) {
+                    Modifier.fillMaxHeight().aspectRatio(videoRatio, matchHeightConstraintsFirst = true)
+                } else {
+                    Modifier.fillMaxWidth().aspectRatio(videoRatio)
+                }
+                Box(fit.align(Alignment.Center)) {
                     AndroidView(modifier = Modifier.fillMaxSize(), factory = { previewView(it, service) })
                     val card by service.batteryCard.frame.collectAsState()
                     BatteryOverlay(card, Modifier.fillMaxSize())
                 }
                 if (!floatingPreview) {
-                    TextButton(onClick = { back() }, modifier = Modifier.align(Alignment.TopStart).statusBarsPadding()) {
+                    TextButton(onClick = { back() }, modifier = Modifier.align(Alignment.TopStart).safeDrawingPadding()) {
                         Text("‹ 完成", color = UiColor.White)
                     }
                     if (state.carLifeRunning && packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
                         TextButton(onClick = {
                             openFloatingWindow(state)
-                        }, modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding()) {
+                        }, modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding()) {
                             Text("悬浮窗", color = UiColor.White)
                         }
                     }
