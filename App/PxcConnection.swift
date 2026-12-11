@@ -123,6 +123,7 @@ final class PxcConnection: @unchecked Sendable {
          acknowledgesInstrumentLog: Bool = false,
          packageOverride: String? = nil,
          heartbeatInterval: TimeInterval = 2.0,
+         usesAdvancedEasyConnProfile: Bool = false,
          log: @escaping (String) -> Void) {
         self.heartbeatInterval = heartbeatInterval
         self.packageOverride = packageOverride
@@ -140,7 +141,7 @@ final class PxcConnection: @unchecked Sendable {
         if variant == .easyConnLegacy {
             let destination = targetIP.isEmpty ? (Self.gateway(for: localIP) ?? "") : targetIP
             legacy = EasyConnLegacyBridge(localIP: localIP, targetIP: destination, port: Port.probe,
-                                          phone: phone, log: log)
+                                          phone: phone, profile: usesAdvancedEasyConnProfile ? .nkAdvanced : .legacy, log: log)
         }
         #endif
     }
@@ -152,6 +153,14 @@ final class PxcConnection: @unchecked Sendable {
         #endif
         condition.lock(); defer { condition.unlock() }
         return negotiated
+    }
+
+    var hasWrittenLegacyVideo: Bool {
+        #if canImport(OpenCfMotoCore)
+        return legacy?.hasWrittenVideo ?? false
+        #else
+        return false
+        #endif
     }
 
     /// 由本机 IP 推出来的仪表网关地址：春风仪表热点固定把仪表放在网关（.1）。
