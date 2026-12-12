@@ -12,6 +12,8 @@ CarWithin 在同一台 iPhone 上启动、显示和触控本机 CarPlay。你可
 
 **CarWithin 官方下载入口：** 请从本仓库的 [GitHub Releases](https://github.com/xmz28/CarWithin/releases) 或 [项目官网](https://www.carwithin.top/#download) 下载。APK、IPA 和对应源码均以发布页附件为准。
 
+[夸克网盘备用下载（Android APK / iOS IPA）](https://pan.quark.cn/s/4672153beb39)
+
 ### iPhone / iPad
 
 [下载 iOS 1.1.2（构建 26）](https://github.com/xmz28/CarWithin/releases/tag/v1.1.2)

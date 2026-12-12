@@ -12,6 +12,8 @@ CarWithin runs CarPlay on the same iPhone that generates its interface. Use CarP
 
 **Official CarWithin downloads:** Get the app from this repository’s [GitHub Releases](https://github.com/xmz28/CarWithin/releases) or [project website](https://www.carwithin.top/#download). Release assets include the APK, IPA, and matching source archives.
 
+[Quark backup download (Android APK / iOS IPA)](https://pan.quark.cn/s/4672153beb39)
+
 ### iPhone / iPad
 
 [Download iOS 1.1.2 (build 26)](https://github.com/xmz28/CarWithin/releases/tag/v1.1.2)
