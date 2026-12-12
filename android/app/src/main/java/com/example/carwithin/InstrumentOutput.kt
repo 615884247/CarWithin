@@ -60,7 +60,10 @@ internal enum class InstrumentModel(val title: String, val profile: StreamProfil
     BENELLI_552X_2024("贝纳利 552X 24 款（实验）", StreamProfile.easyConn(800, 480, 30, 3500000)),
     KOVE_450_RALLY("凯越 450 Rally（实验）", StreamProfile.thinkerRide(1280, 640)),
     KOVE_800X("凯越 800X（实验）", StreamProfile.thinkerRide(600, 1024)),
-    ZONTES_150D("升仕 150D（实验）", StreamProfile.easyConn(800, 384, 30, 3500000, StreamProfile.Transport.ZONTES_150D_TCP));
+    ZONTES_150D("升仕 150D（实验）", StreamProfile.easyConn(800, 384, 30, 3500000, StreamProfile.Transport.ZONTES_150D_TCP)),
+    HAOJUE_UFR150_VVL("豪爵 UFR150 VVL（实验）", StreamProfile.easyConn(800, 384, 30, 4194304, StreamProfile.Transport.UFR150VVL_TCP)),
+    QJ_SAI_600_RS("钱江 26 款赛 600RS 竞技版（实验）", StreamProfile.easyConn(800, 480, 25, 3500000, StreamProfile.Transport.QJ600RS_TCP)),
+    KOVE_800X_TRAVEL_2023("凯越 800X 23 款旅行版（实验）", StreamProfile.easyConn(448, 832, 25, 3500000, StreamProfile.Transport.KOVE800X_TRAVEL23_TCP));
 
     val isInstrument get() = profile != null
     val isShouqu get() = this == SHOUQU_43 || this == SHOUQU_FIVE || this == SHOUQU_FIVE_JPEG || this == SHOUQU_62
@@ -98,6 +101,7 @@ internal enum class InstrumentModel(val title: String, val profile: StreamProfil
             name?.matches(Regex("(?i)(?:DIRECT-)?CFMOTO[-_][A-Za-z0-9-]+")) == true
         BENELLI_TRK, BENELLI_552X_2024, VOGE_DS800X, VOGE_SR150C, ZONTES_150D, ZONTES_368E, ZONTES_368G, ZONTES_703RR, QJ_SRT550, KOVE_450RR_HP, KOVE_450RR_MAN_ISLAND_1, KOVE_450R_2024 -> false
         ZXMOTO_820R -> name?.matches(Regex("(?i)(?:iteAP|ZXMOTO-[A-Za-z0-9-]+)")) == true
+        HAOJUE_UFR150_VVL, QJ_SAI_600_RS, KOVE_800X_TRAVEL_2023 -> false
         BROWSER, WUYANG_NWT150_PRO_2025 -> false
         else -> DeviceCatalog.ninebotCandidate(name)
     }
