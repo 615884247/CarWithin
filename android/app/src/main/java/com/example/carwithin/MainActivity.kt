@@ -443,15 +443,17 @@ class MainActivity : ComponentActivity() {
         }
         BackHandler(page != Page.HOME) { back() }
         val inFullscreen = (page == Page.FULLSCREEN || floatingPreview) && service != null
-        val preserveVirtualIme = inFullscreen && fullAmapEnabled
-        DisposableEffect(preserveVirtualIme) {
-            if (preserveVirtualIme) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
-            } else {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
-            }
+        val previewVisible = inFullscreen ||
+            (page == Page.HOME && service != null && state.carLifeRunning && state.pictureReady)
+        val hasModal = result != null || releaseDetails != null || downloadingUpdate != null
+        val preserveVirtualIme = previewVisible && fullAmapEnabled && !hasModal
+        // Keep Home eligible for Back while the preview's input method belongs to the virtual display.
+        val previewFocusFlag = if (inFullscreen) WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            else WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+        DisposableEffect(preserveVirtualIme, previewFocusFlag) {
+            if (preserveVirtualIme) window.addFlags(previewFocusFlag)
             onDispose {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+                if (preserveVirtualIme) window.clearFlags(previewFocusFlag)
             }
         }
         val fullscreenLandscape = page == Page.FULLSCREEN && !floatingPreview && service != null && state.width >= state.height
