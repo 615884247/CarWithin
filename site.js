@@ -12,15 +12,48 @@ function getModelRows() {
   return [...modelList.querySelectorAll(".model")];
 }
 
+const brands = document.getElementById("brands");
+const more = document.getElementById("more");
+const previewSize = 4;
+let expanded = false;
+
+// Apply the same controls to static fallback markup and JSON results.
+function prepareModels() {
+  const selected = brands.value;
+  brands.length = 1;
+  const options = new Set();
+  for (const row of getModelRows()) {
+    const brand = row.querySelector(".model-brand").textContent;
+    row.dataset.brand = brand;
+    options.add(brand);
+    row.classList.add("compact");
+    const details = row.querySelector("details");
+    const summary = details.querySelector("summary");
+    summary.textContent = "连接方式与验证记录";
+    summary.after(row.querySelector(".model-meta"));
+  }
+  for (const name of options) brands.add(new Option(name, name));
+  brands.value = options.has(selected) ? selected : "";
+  brands.hidden = false;
+  filterModels();
+}
+
 function filterModels() {
   let matches = 0;
   const query = normalize(search.value);
+  const preview = !query && !statusFilter && !brands.value;
   for (const row of getModelRows()) {
-    const matchesQuery = normalize(row.textContent).includes(query);
-    row.hidden = !matchesQuery || (!!statusFilter && row.dataset.status !== statusFilter);
-    if (!row.hidden) matches++;
+    const match = normalize(row.textContent).includes(query)
+      && (!statusFilter || row.dataset.status === statusFilter)
+      && (!brands.value || brands.value === row.dataset.brand);
+    if (match) matches++;
+    row.hidden = !match || (preview && !expanded && matches > previewSize);
   }
-  document.getElementById("model-matches").textContent = "显示 " + matches + " 条适配记录";
+  more.hidden = !preview || matches <= previewSize;
+  more.textContent = expanded ? "收起记录" : "查看全部 " + matches + " 条记录";
+  more.setAttribute("aria-expanded", String(expanded));
+  const count = preview && !expanded ? Math.min(matches, previewSize) : matches;
+  document.getElementById("model-matches").textContent = "显示 " + count + " / " + matches + " 条适配记录";
   document.getElementById("model-empty").hidden = matches !== 0;
 }
 
@@ -97,13 +130,22 @@ function renderVehiclesFromJSON(dataset) {
   }
 
   modelList.replaceChildren(fragment);
-  filterModels();
+  prepareModels();
 }
+
+prepareModels();
+brands.addEventListener("change", filterModels);
+more.addEventListener("click", () => {
+  expanded = !expanded;
+  filterModels();
+  if (expanded) getModelRows()[previewSize].querySelector("summary").focus();
+  else search.focus();
+});
 
 if (location.protocol === "http:" || location.protocol === "https:") {
   fetch("./vehicles.json")
     .then(response => (response.ok ? response.json() : null))
-    .then(data => { if (data) renderVehiclesFromJSON(data); })
+    .then(data => { if (data && !modelList.querySelector("details[open]") && !modelList.contains(document.activeElement)) renderVehiclesFromJSON(data); })
     .catch(() => {});
 }
 
@@ -144,4 +186,18 @@ for (const button of document.querySelectorAll(".copy")) {
       status.textContent = "已选中，请手动复制";
     }
   });
+}
+
+const menu = document.querySelector(".menu");
+document.addEventListener("click", event => {
+  if (!menu.contains(event.target) || event.target.closest("a")) menu.open = false;
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && menu.open) {
+    menu.open = false;
+    menu.querySelector("summary").focus();
+  }
+});
+if (/Android/i.test(navigator.userAgent)) {
+  document.querySelector(".platforms").classList.add("android-first");
 }
