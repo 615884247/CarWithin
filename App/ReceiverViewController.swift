@@ -105,6 +105,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let autoRestartSwitch = UISwitch()
     private let performanceControl = ChoiceMenu(items: BrowserPerformance.allCases.map(\.title))
     private let showTouchesSwitch = UISwitch()
+    private let instrumentTouchSwitch = UISwitch()
     private let carButtonSwitch = UISwitch()
     private static let customVehicleIconKey = "customVehicleButtonPNG"
     private var customVehicleIcon: Data? { UserDefaults.standard.data(forKey: Self.customVehicleIconKey) }
@@ -1468,6 +1469,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         defaults.set(selectedPerformance.rawValue, forKey: "browserPerformance")
         defaults.set(autoRestartSwitch.isOn, forKey: "autoRestart")
         defaults.set(showTouchesSwitch.isOn, forKey: "showTouches")
+        defaults.set(instrumentTouchSwitch.isOn, forKey: "instrumentTouch")
         defaults.set(carButtonSwitch.isOn, forKey: "carButton")
     }
     private var selectedPerformance: BrowserPerformance { BrowserPerformance.allCases[max(0, performanceControl.selectedSegmentIndex)] }
@@ -1868,6 +1870,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         config.viewArea = DisplayViewArea.load(output: outputMode.rawValue, instrument: motoplaySettingsKey)
         config.browserPerformance = selectedPerformance
         config.showTouches = showTouchesSwitch.isOn
+        config.instrumentTouchEnabled = instrumentTouchSwitch.isOn
         if carButtonSwitch.isOn {
             config.oemIconPNG = customVehicleIcon ?? Self.carButtonIcon
             config.oemIconLabel = String((nameField.text ?? "").prefix(12)).isEmpty ? "CarWithin" : String((nameField.text ?? "").prefix(12))
@@ -2859,7 +2862,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         frameRateControl.isEnabled = value
         codecControl.isEnabled = value
         [sizeModeControl, iconSizeControl, performanceControl].forEach { $0.isEnabled = value }
-        [autoRestartSwitch, showTouchesSwitch, carButtonSwitch].forEach { $0.isEnabled = value }
+        [autoRestartSwitch, showTouchesSwitch, instrumentTouchSwitch, carButtonSwitch].forEach { $0.isEnabled = value }
         driveControl.isEnabled = value
         bluetoothSetupSwitch.isEnabled = value
         transportProbeButton.isEnabled = value
@@ -3208,9 +3211,10 @@ extension ReceiverViewController {
             BrowserPerformance(rawValue: defaults.string(forKey: "browserPerformance") ?? "") ?? .auto) ?? 0
         autoRestartSwitch.isOn = defaults.object(forKey: "autoRestart") as? Bool ?? false
         showTouchesSwitch.isOn = defaults.bool(forKey: "showTouches")
+        instrumentTouchSwitch.isOn = defaults.object(forKey: "instrumentTouch") as? Bool ?? true
         carButtonSwitch.isOn = defaults.object(forKey: "carButton") as? Bool ?? true
         let displayControls: [UIControl] = [resolutionControl, aspectRatioControl, sizeModeControl, frameRateControl, codecControl, iconSizeControl,
-                                            performanceControl, autoRestartSwitch, showTouchesSwitch, carButtonSwitch]
+                                            performanceControl, autoRestartSwitch, showTouchesSwitch, instrumentTouchSwitch, carButtonSwitch]
         displayControls.forEach { $0.addTarget(self, action: #selector(displaySettingChanged), for: .valueChanged) }
         appearanceControl.selectedSegmentIndex = defaults.integer(forKey: "carPlayAppearance")
         appearanceControl.addTarget(self, action: #selector(appearanceChanged), for: .valueChanged)
@@ -3989,6 +3993,9 @@ extension ReceiverViewController {
                 ]),
                 SettingsSection(footer: CWL("浏览器画面持续卡顿时，自动以更轻的画面重启 CarPlay（先降到 30 FPS，再降到 720P），每次连接最多两次。"), [
                     .control(CWL("自动重启"), icon: ("arrow.clockwise", .systemGreen), autoRestartSwitch)
+                ]),
+                SettingsSection(footer: CWL("仪表带触摸屏时开启：向仪表声明支持触控，并把仪表上的点按回传给 CarPlay。需要仪表本身支持并下发触控数据；不支持的仪表开启后无影响。"), [
+                    .control(CWL("仪表触控回传"), icon: ("hand.point.up.fill", .systemTeal), instrumentTouchSwitch)
                 ]),
                 viewAreaSection(),
                 SettingsSection(CWL("图标"), footer: CWL("图标越小，一页放下的越多。可以在「车机屏幕」为不同屏幕保存图标大小。"), [

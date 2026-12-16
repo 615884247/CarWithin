@@ -26819,6 +26819,28 @@
           }
         }
       }
+    },
+    "仪表触控回传": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dashboard touch relay"
+          }
+        }
+      }
+    },
+    "仪表带触摸屏时开启：向仪表声明支持触控，并把仪表上的点按回传给 CarPlay。需要仪表本身支持并下发触控数据；不支持的仪表开启后无影响。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable when the dashboard has a touchscreen: advertise touch support to the dashboard and relay its taps to CarPlay. Requires a dashboard that supports and sends touch data; enabling it on unsupported dashboards has no effect."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
