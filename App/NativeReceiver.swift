@@ -914,9 +914,10 @@ final class NativeReceiver {
                                     guard let self, self.koveVideoSource.isCurrent(token) else { return }
                                     self.onMotorcycleState?(message)
                                 }, onLog: { [weak self] in self?.log($0) },
-                                requestKeyframe: { [weak self] in
-                                    self?.queue.async { [weak self] in
-                                        guard let self, self.koveVideoSource.isCurrent(token) else { return }
+                                requestKeyframe: { [weak self, weak media] in
+                                    self?.queue.async { [weak self, weak media] in
+                                        guard let self, let media, self.koveVideoSource.isCurrent(token) else { return }
+                                        if media.recoverMapIfSelected() { return }
                                         self.requestKeyFrameOnQueue(reason: "KOVE450RR source recovery")
                                     }
                                 })

@@ -177,15 +177,33 @@ final class CarPlayMediaSession {
             }
             connection.start()
             self.onLog?("副屏 111 已连接，等待地图关键帧")
-            for delay in [1, 3, 6] {
-                self.queue.asyncAfter(deadline: .now() + .seconds(delay)) { [weak self, weak connection] in
-                    guard let self, let connection, self.mapConnection === connection,
-                          self.browserScreens?.showingMap == false else { return }
-                    self.requestMapKeyFrame()
-                }
-            }
+            self.retryMapOpening(on: connection)
         }
         return listener.port
+    }
+
+    private func retryMapOpening(on connection: MediaTCPConnection, recovery: UUID? = nil) {
+        for delay in [1, 3, 6] {
+            queue.asyncAfter(deadline: .now() + .seconds(delay)) { [weak self, weak connection] in
+                guard let self, let connection, self.mapConnection === connection, let router = self.browserScreens else { return }
+                if let recovery {
+                    guard router.pendingMapOpening == recovery else { return }
+                } else if router.showingMap { return }
+                self.requestMapKeyFrame()
+            }
+        }
+    }
+
+    /// A decoder tied to 110 may start after 111's only configuration and opening IDR.
+    /// Keep 111 selected while waiting for a fresh picture from that display.
+    @discardableResult func recoverMapIfSelected() -> Bool {
+        guard videoSourceActive, let mapConnection, let router = browserScreens, router.showingMap else { return false }
+        if let request = router.beginMapOpening() {
+            onLog?("副屏 111 等待新的地图关键帧")
+            retryMapOpening(on: mapConnection, recovery: request)
+        }
+        requestMapKeyFrame()
+        return true
     }
 
     func requestMapKeyFrame() {
@@ -266,6 +284,7 @@ final class CarPlayMediaSession {
         onStartupMilestone?(.videoTCP)
         videoSourceActive = true
         onVideoSourceState?(sourceID, true)
+        if onVideoSourceState != nil { recoverMapIfSelected() }
         connection.onBytes = { [weak self, weak connection] bytes in
             guard let self, let connection, self.video === connection else { return }
             self.videoBytes += bytes.count
@@ -339,6 +358,7 @@ final class CarPlayMediaSession {
         }
         connection.start()
         flushNightMode()
+        if browserScreens?.pendingMapOpening != nil { requestMapKeyFrame() }
         armFirstVideoRecovery()
     }
     var hasEventChannel: Bool { event != nil && eventCipher != nil }
@@ -440,15 +460,25 @@ final class BrowserScreenRouter {
     private var main = VideoParameterSets(codec: .h264)
     private var secondary = VideoParameterSets(codec: .h264)
     private var source: Bool?
+    private(set) var pendingMapOpening: UUID?
     var showingMap: Bool { source == true }
     init(output: @escaping Output) { self.output = output }
 
+    func beginMapOpening() -> UUID? {
+        guard showingMap, pendingMapOpening == nil else { return nil }
+        let request = UUID()
+        pendingMapOpening = request
+        return request
+    }
+
     func endMain() {
+        pendingMapOpening = nil
         main = VideoParameterSets(codec: .h264)
         if !showingMap { source = nil }
     }
 
     @discardableResult func endMap() -> Bool {
+        pendingMapOpening = nil
         secondary = VideoParameterSets(codec: .h264)
         guard showingMap else { return false }
         source = nil
@@ -470,7 +500,8 @@ final class BrowserScreenRouter {
         }
         if map { secondary = sets } else { main = sets }
         guard map || !showingMap else { return }
-        if source == map { output(unit, codec, map, false); return }
+        let changed = source != map
+        if !changed && pendingMapOpening == nil { output(unit, codec, map, false); return }
         guard sets.isComplete, keyframe else { return }
         var opening = Data()
         for parameter in sets.ordered {
@@ -479,6 +510,7 @@ final class BrowserScreenRouter {
         }
         opening.append(unit)
         source = map
-        output(opening, codec, map, true)
+        pendingMapOpening = nil
+        output(opening, codec, map, changed)
     }
 }
