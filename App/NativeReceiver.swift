@@ -897,6 +897,10 @@ final class NativeReceiver {
                 media.onLog = { [weak self] in self?.log($0) }
                 if configuration.motorcycleProfile?.transport == .kove450RRH264 {
                     let run = generation
+                    media.koveMapInputEpoch = { [weak self, weak media] in
+                        guard let self, self.generation == run, self.koveVideoSource.accepts(media?.videoSourceID) else { return nil }
+                        return self.motorcycle.koveInputEpoch
+                    }
                     media.onVideoSourceState = { [weak self, weak media, weak state] source, active in
                         guard let self, let media, let state, self.generation == run, state.media === media else { return }
                         if active {
@@ -916,7 +920,8 @@ final class NativeReceiver {
                                 }, onLog: { [weak self] in self?.log($0) },
                                 requestKeyframe: { [weak self, weak media] in
                                     self?.queue.async { [weak self, weak media] in
-                                        guard let self, let media, self.koveVideoSource.isCurrent(token) else { return }
+                                        guard let self, let media, self.koveVideoSource.isCurrent(token),
+                                              self.motorcycle.koveInputEpoch != nil else { return }
                                         if media.recoverMapIfSelected() { return }
                                         self.requestKeyFrameOnQueue(reason: "KOVE450RR source recovery")
                                     }

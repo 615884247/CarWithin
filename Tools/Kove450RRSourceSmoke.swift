@@ -26,8 +26,9 @@ private func eventReader(_ key: SymmetricKey) -> ControlCipher {
     ControlCipher(readKey: PairVerify.derive(key, salt: "Events-Salt", info: "Events-Write-Encryption-Key"),
                  writeKey: PairVerify.derive(key, salt: "Events-Salt", info: "Events-Read-Encryption-Key"))
 }
-private func expectKeyRequest(on event: TailingSocket, cipher: ControlCipher, display: String? = nil) throws {
-    let head = try event.readExactly(2, timeout: 4)
+private func expectKeyRequest(on event: TailingSocket, cipher: ControlCipher, display: String? = nil,
+                              timeout: TimeInterval = 4) throws {
+    let head = try event.readExactly(2, timeout: timeout)
     let length = Int(head[0]) | Int(head[1]) << 8
     var parser = RTSPParser()
     guard let request = try parser.append(cipher.receive(head + event.readExactly(length + 16, timeout: 1))).first,
@@ -127,6 +128,8 @@ private final class PictureProbe {
         let early = DispatchSemaphore(value: 0), attached = DispatchSemaphore(value: 0)
         let picture = DispatchSemaphore(value: 0)
         var decoder = PictureProbe(), colors: [Int] = [], failure: Error?
+        var epoch: UInt64? = 0
+        media.koveMapInputEpoch = { [weak media] in lease.accepts(media?.videoSourceID) ? epoch : nil }
         media.onVideoSourceState = { id, active in
             if active { _ = lease.begin(id); decoder = PictureProbe(); attached.signal() }
             else { _ = lease.end(id) }
@@ -161,18 +164,33 @@ private final class PictureProbe {
         let event = try connect(port)
         defer { event.close() }
         let cipher = eventReader(secret)
-        func expectMapRequest() throws {
-            try expectKeyRequest(on: event, cipher: cipher, display: CarPlayMediaSession.mapUUID)
+        func expectMapRequest(within timeout: TimeInterval = 4) throws {
+            try expectKeyRequest(on: event, cipher: cipher, display: CarPlayMediaSession.mapUUID, timeout: timeout)
+        }
+        func expectQuiet(_ reason: String, for interval: TimeInterval = 1.4) throws {
+            do { _ = try event.readExactly(1, timeout: interval); throw Failure(message: reason) }
+            catch TailingError.timeout {}
         }
         try expectMapRequest()
         try map.write(sealed(secondary.second, secret: secret, id: 11, counter: 1))
-        // Ignore the first targeted request. Neither a 110 IDR nor a 111 delta should satisfy it.
-        try expectMapRequest()
+        // Ignore the entire fast round. Neither a 110 IDR nor a 111 delta should satisfy it.
+        for gap: TimeInterval in [1, 2, 3, 4] {
+            let start = ProcessInfo.processInfo.systemUptime
+            try expectMapRequest(within: gap + 1.5)
+            try expect(ProcessInfo.processInfo.systemUptime - start >= gap - 0.4, "overlapping map retries")
+        }
         try expect(picture.wait(timeout: .now()) == .timedOut, "forwarded a delta before the new map IDR")
+        // Re-handshake without replacing the CarPlay source. An unfinished old round
+        // must not consume the next pair's immediate request or one-second retry.
+        queue.sync { epoch = 2 }
+        try expect(queue.sync { media.recoverMapIfSelected() }, "missed second instrument")
+        try expectMapRequest(within: 2)
+        try expectMapRequest(within: 2)
         try map.write(sealed(secondary.first, secret: secret, id: 11, counter: 2))
         try expectPictures([2])
         try map.write(sealed(secondary.second, secret: secret, id: 11, counter: 3))
         try expectPictures([2, 3])
+        try expectQuiet("static map requested a new opening", for: 2.6)
         // A replacement 110 owns a new decoder. The live 111 keeps its own cipher and parameters.
         let next = try open(110, 13)
         defer { next.close() }
@@ -187,9 +205,15 @@ private final class PictureProbe {
         try expect(queue.sync { !media.recoverMapIfSelected() }, "retired map captured a main request")
         try next.write(sealed(primary.first, secret: secret, id: 13, counter: 1))
         try expectPictures([2, 3, 2, 0])
-        do { _ = try event.readExactly(1, timeout: 1.2); throw Failure(message: "retry after map teardown") }
-        catch TailingError.timeout {}
-        print("PASS early map: 111 before 110, late event, targeted retry, decoded map updates, new lease and fallback")
+        try expectQuiet("retry after map teardown")
+        let replacement = try open(111, 14)
+        defer { replacement.close() }
+        try replacement.write(secondary.config)
+        try expectMapRequest()
+        try expectMapRequest()
+        queue.sync { epoch = nil } // Output stopped while the CarPlay session is still live.
+        try expectQuiet("retry after instrument stop", for: 2.6)
+        print("PASS early map: 111 before 110, late event, slow retry, new pair, decoded updates, static, new lease, fallback and stop")
     }
 
     static func testBrowserMap() throws {
