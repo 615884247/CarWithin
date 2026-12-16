@@ -101,6 +101,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let codecControl = ChoiceMenu(items: [CWL("自动"), "H.264", "H.265"])
     /// 0 = follow the head unit's screen, 1 = the fixed resolution.
     private let sizeModeControl = ChoiceMenu(items: [CWL("跟随车机"), CWL("固定尺寸")])
+    private let koveIconSizeControl = ChoiceMenu(items: ReceiverConfiguration.iconSizes.map { "\($0.title)（\($0.widthMM) mm）" })
     private let iconSizeControl = ChoiceMenu(items: ReceiverConfiguration.iconSizes.map { "\($0.title)（\($0.widthMM) mm）" })
     private let autoRestartSwitch = UISwitch()
     private let performanceControl = ChoiceMenu(items: BrowserPerformance.allCases.map(\.title))
@@ -1449,6 +1450,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             return true
         } catch { passwordStatus.text = CWL("保存 Wi-Fi 预设失败：{1}", [String(describing: error.localizedDescription)]); return false }
     }
+    @objc private func koveIconChanged() {
+        guard !running else { return }
+        UserDefaults.standard.set(koveIconWidth, forKey: "kove24.iconWidthMM")
+        updateVideoAspect()
+        reloadVisibleSettings()
+    }
+    private var koveIconWidth: Int {
+        let sizes = ReceiverConfiguration.iconSizes
+        let index = koveIconSizeControl.selectedSegmentIndex
+        return sizes.indices.contains(index) ? sizes[index].widthMM : Kove800XProfile.largeIconWidthMM
+    }
     @objc private func displaySettingChanged() {
         guard !running else { return }
         saveDisplaySettings()
@@ -1495,6 +1507,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         if outputMode.isZXMoto {
             let icon = ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM
             return DisplayPlan(width: 800, height: 400, fps: 30, codec: .h264, iconWidthMM: icon)
+        }
+        if outputMode == .kove800XTravel24 {
+            let preset = Kove800XProfile.travel24
+            return DisplayPlan(width: preset.viewportWidth, height: preset.viewportHeight,
+                               fps: preset.fps, codec: .h264, iconWidthMM: koveIconWidth)
         }
         if let profile = outputMode.motorcycleProfile {
             let icon = ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM
@@ -2856,7 +2873,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         aspectRatioControl.isEnabled = value
         frameRateControl.isEnabled = value
         codecControl.isEnabled = value
-        [sizeModeControl, iconSizeControl, performanceControl].forEach { $0.isEnabled = value }
+        [sizeModeControl, iconSizeControl, koveIconSizeControl, performanceControl].forEach { $0.isEnabled = value }
         [autoRestartSwitch, showTouchesSwitch, carButtonSwitch].forEach { $0.isEnabled = value }
         driveControl.isEnabled = value
         bluetoothSetupSwitch.isEnabled = value
@@ -3232,6 +3249,9 @@ extension ReceiverViewController {
         automaticVehiclePresetUpdate.isOn = defaults.object(forKey: Self.vehiclePresetAutoUpdateKey) as? Bool ?? true
         automaticVehiclePresetUpdate.addTarget(self, action: #selector(vehiclePresetUpdateSwitchChanged), for: .valueChanged)
         reloadVehiclePresets()
+        let koveWidth = defaults.object(forKey: "kove24.iconWidthMM") as? Int ?? Kove800XProfile.largeIconWidthMM
+        koveIconSizeControl.selectedSegmentIndex = ReceiverConfiguration.iconSizes.firstIndex { $0.widthMM == koveWidth } ?? 0
+        koveIconSizeControl.addTarget(self, action: #selector(koveIconChanged), for: .valueChanged)
         let savedOutput = defaults.object(forKey: "headUnitOutputV2") as? Int
         let previousOutput = defaults.object(forKey: "headUnitOutput") as? Int
         let legacyOutput: HeadUnitOutput = defaults.bool(forKey: "carLifeEnabled") ? .carLife : .browser
@@ -3907,9 +3927,10 @@ extension ReceiverViewController {
     fileprivate func displayPage() -> SettingsPageController {
         page(CWL("画面")) { [unowned self] in
             if let profile = outputMode.motorcycleProfile {
+                let sizeControl = profile == .kove800XTravel24 ? koveIconSizeControl : iconSizeControl
                 return [SettingsSection(profile.title, footer: profile.instructions, [.info(CWL("仪表画面"), profile.detail)]),
                     viewAreaSection(),
-                    SettingsSection(CWL("图标"), [.control(CWL("CarPlay 图标大小"), icon: ("square.grid.2x2.fill", .systemPurple), iconSizeControl)])]
+                    SettingsSection(CWL("图标"), [.control(CWL("CarPlay 图标大小"), icon: ("square.grid.2x2.fill", .systemPurple), sizeControl)])]
             }
             if let cfmoto = cfmotoProfile {
                 let name = outputMode == .cfmoto5 ? CWL("春风 5 寸") : CWL("春风 6.2 寸")

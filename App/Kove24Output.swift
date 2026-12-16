@@ -2,7 +2,7 @@ import CoreImage
 import Foundation
 import VideoToolbox
 
-/// CarPlay H.264 -> bounded decoder -> safe-area compositor -> 600x1024 H.264 -> ThinkerRide.
+/// CarPlay H.264 -> bounded decoder -> aspect-fit compositor -> 600x1024 H.264 -> ThinkerRide.
 final class KoveOutput {
     private let queue = DispatchQueue(label: "CarWithin.kove.output", qos: .userInitiated)
     private var session: Session?
@@ -91,7 +91,10 @@ final class KoveOutput {
                         nextFrame = ProcessInfo.processInfo.systemUptime + 1.0 / Double(profile.fps)
                         let result = queue.sync { () -> H264EncodedFrame? in
                             guard active, let image = latest else { return nil }
-                            return encode(image, at: ProcessInfo.processInfo.systemUptime, forceKeyframe: first)
+                            // Drain Core Image temporaries before the next frame in this long-lived loop.
+                            return autoreleasepool {
+                                encode(image, at: ProcessInfo.processInfo.systemUptime, forceKeyframe: first)
+                            }
                         }
                         guard let result else {
                             // Keep latency bounded while the first IDR is being produced.
@@ -115,7 +118,7 @@ final class KoveOutput {
                             throw error
                         }
                         first = false
-                        report("正在投屏 · \(profile.title) · H.264 · 安全区 \(profile.topPadding)/\(profile.bottomPadding)")
+                        report("正在投屏 · \(profile.title) · H.264 · 等比显示 \(profile.viewportWidth)×\(profile.viewportHeight)")
                     }
                 } catch {
                     if active {
@@ -153,7 +156,7 @@ final class KoveOutput {
             queue.async { [self] in
                 defer { lock.withLock { queued -= 1 } }
                 guard lock.withLock({ !cancelled && acceptingFrames }) else { return }
-                decode(data, keyframe: keyframe)
+                autoreleasepool { decode(data, keyframe: keyframe) }
             }
         }
 
@@ -235,8 +238,6 @@ final class KoveOutput {
 
         private func fittedImage(_ image: CVPixelBuffer) throws -> CVPixelBuffer {
             let width = profile.width, height = profile.height
-            if profile.topPadding == 0, profile.bottomPadding == 0,
-               CVPixelBufferGetWidth(image) == width, CVPixelBufferGetHeight(image) == height { return image }
             var buffer: CVPixelBuffer?
             let status = CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA,
                 [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &buffer)
@@ -248,7 +249,13 @@ final class KoveOutput {
             let scaled = source.transformed(by: CGAffineTransform(scaleX: CGFloat(layout.scale), y: CGFloat(layout.scale)))
             let positioned = scaled.transformed(by: CGAffineTransform(translationX: CGFloat(layout.x), y: CGFloat(layout.y)))
             let bounds = CGRect(x: 0, y: 0, width: width, height: height)
-            compositor.render(positioned.composited(over: CIImage(color: .black)).cropped(to: bounds),
+            // Extend edge pixels only outside the visible viewport. Unexpected aspect
+            // ratios are fitted inside the viewport without stretching or cropping.
+            let viewport = CGRect(x: (width - profile.viewportWidth) / 2,
+                                  y: (height - profile.viewportHeight) / 2,
+                                  width: profile.viewportWidth, height: profile.viewportHeight)
+            let fitted = positioned.composited(over: CIImage(color: .black)).cropped(to: viewport)
+            compositor.render(fitted.clampedToExtent().cropped(to: bounds),
                               to: buffer, bounds: bounds, colorSpace: CGColorSpaceCreateDeviceRGB())
             return buffer
         }

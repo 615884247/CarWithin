@@ -276,7 +276,7 @@ final class NativeReceiver {
                     self.kove800XEY.start(targetAddress: address.isEmpty ? profile.defaultAddress : address,
                                           width: profile.width, height: profile.height, onState: state, onLog: log, requestKeyframe: keyframe)
                 } else if profile.transport == .kove24 {
-                    self.kove24.start(localAddress: configuration.address, profile: Kove800XProfile(topPadding: 110),
+                    self.kove24.start(localAddress: configuration.address, profile: .travel24,
                         onState: state, onLog: log, onControl: { [weak self] control in
                             self?.queue.async { [weak self] in self?.press(control) }
                         }, requestKeyframe: keyframe)

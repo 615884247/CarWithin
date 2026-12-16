@@ -11,31 +11,29 @@ struct KoveFrameLayout: Equatable, Sendable {
 }
 
 struct Kove800XProfile: Equatable, Sendable {
+    static let travel24 = Kove800XProfile()
+    static let largeIconWidthMM = 125
+
+    // The receiver takes 600x1024 H.264 and shows the central 3:4 viewport.
+    // Negotiate CarPlay at viewport size to avoid shrinking or cutting its UI.
     let width = 600
     let height = 1024
+    let viewportWidth = 600
+    let viewportHeight = 800
     let fps = 30
     let bitrate = 600 * 1024 * 3
-    let topPadding: Int
-    let bottomPadding: Int
 
-    init(topPadding: Int = 0, bottomPadding: Int = 0) {
-        self.topPadding = min(300, max(0, topPadding))
-        self.bottomPadding = min(300, max(0, bottomPadding))
-    }
-
-    var sourceHeight: Int { max(320, (height - topPadding - bottomPadding) & ~1) }
     var title: String { "\(width)×\(height)" }
 
     /// Coordinates use Core Image's bottom-left origin.
     func contentLayout(sourceWidth: Int, sourceHeight: Int) -> KoveFrameLayout {
         precondition(sourceWidth > 0 && sourceHeight > 0)
-        let availableHeight = height - topPadding - bottomPadding
-        let scale = min(Double(width) / Double(sourceWidth), Double(availableHeight) / Double(sourceHeight))
+        let scale = min(Double(viewportWidth) / Double(sourceWidth), Double(viewportHeight) / Double(sourceHeight))
         let contentWidth = Double(sourceWidth) * scale
         let contentHeight = Double(sourceHeight) * scale
         return KoveFrameLayout(scale: scale,
                                x: (Double(width) - contentWidth) / 2,
-                               y: Double(bottomPadding) + (Double(availableHeight) - contentHeight) / 2,
+                               y: (Double(height) - contentHeight) / 2,
                                width: contentWidth, height: contentHeight)
     }
 }
