@@ -243,6 +243,7 @@ internal class InstrumentOutput(
     preview: VideoPreview?,
     displayArea: OutputDisplayArea,
     thinkerRideBle: ThinkerRideBle? = null,
+    onGeometry: (Int, Int) -> Unit,
     onStatus: (String) -> Unit,
     onLog: (String) -> Unit,
     onFinished: (String?) -> Unit,
@@ -256,6 +257,7 @@ internal class InstrumentOutput(
                 !message.startsWith("节奏：") && !message.startsWith("RTCP #") &&
                 !message.startsWith("KCP待确认")) onLog(message)
         }
+        override fun geometry(width: Int, height: Int) = onGeometry(width, height)
         override fun stats(message: String) = onStatus(message)
         override fun finished() = onFinished(null)
         override fun finished(reason: String?) = onFinished(reason)
