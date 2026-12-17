@@ -38,6 +38,35 @@ class PortedInstrumentProfilesTest {
     }
 
     @Test
+    fun stopDuringControlReadMustNotReplyOrStartAnotherHeartbeat() {
+        val listener = object : MirrorSession.Listener {
+            override fun stats(text: String) {}
+            override fun log(text: String) {}
+            override fun finished() {}
+        }
+        val profile = requireNotNull(InstrumentModel.WUYANG_NWT150_PRO_2025.profile)
+        TailingConnection(null, null, profile, listener).use { connection ->
+            val bytes = java.io.ByteArrayOutputStream()
+            val input = object : java.io.ByteArrayInputStream(TailingProtocol.message(0x10430, 4, null)) {
+                override fun read(b: ByteArray, off: Int, len: Int): Int {
+                    val n = super.read(b, off, len)
+                    if (available() == 0) connection.close()
+                    return n
+                }
+            }
+            val socket = object : Socket() {
+                override fun setSoTimeout(timeout: Int) {}
+                override fun getInputStream() = input
+                override fun getOutputStream() = bytes
+            }
+            socket.use {
+                org.junit.Assert.assertThrows(IOException::class.java) { connection.easyConnControl(it) }
+                assertEquals(0, bytes.size())
+            }
+        }
+    }
+
+    @Test
     fun nwt150Pro2025AcknowledgesAllRoadTestedControlCommandsAndSkipsOneWayPush() {
         val model = InstrumentModel.WUYANG_NWT150_PRO_2025
         val profile = requireNotNull(model.profile)
@@ -110,6 +139,7 @@ class PortedInstrumentProfilesTest {
 
                         client.close()
                         worker.join(1000)
+                        assertFalse(worker.isAlive)
                     }
                 }
             }

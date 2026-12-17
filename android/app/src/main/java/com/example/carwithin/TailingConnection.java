@@ -69,7 +69,7 @@ final class TailingConnection implements AutoCloseable {
     private volatile byte[] signedIdentity;
     TailingConnection(android.content.Context context,P2pController.Route route,StreamProfile profile,MirrorSession.Listener listener){this.context=context;this.route=route;this.profile=profile;this.listener=listener;}
     private <T extends Closeable> T track(T c)throws IOException {
-        resources.add(c);if(closed){c.close();throw new IOException("台铃会话已停止");}return c;
+        resources.add(c);if(closed){c.close();throw new IOException(brand()+"会话已停止");}return c;
     }
     void start()throws Exception {
         loadIdentity();
@@ -81,7 +81,10 @@ final class TailingConnection implements AutoCloseable {
             threads.execute(()->accept(server,port));
         }
         listener.stats(brand()+" Wi-Fi 已连接 · 正在协商投屏会话");
+        boolean allowReverse = profile.hondaWake() || profile.nwt150Pro2025();
         for (int attempt=1; ; attempt++) {
+            check();
+            if (allowReverse && identified.getCount()==0) break;
             try (Socket s=outbound(10930)) {
                 String packageName=profile.pxcPackage(context.getPackageName());
                 s.getOutputStream().write(TailingProtocol.message(0x70000010,new JSONObject()
@@ -93,10 +96,14 @@ final class TailingConnection implements AutoCloseable {
                 break;
             } catch (IOException error) {
                 listener.log(brand()+" 10930 第 "+attempt+" 次连接失败："+error.getMessage());
-                if ((profile.hondaWake() || profile.nwt150Pro2025()) && identified.getCount()==0) break;
-                if (!profile.easyConn() || attempt==4 || closed) throw error;
-                if ((profile.hondaWake() || profile.nwt150Pro2025()) && identified.await(1200, TimeUnit.MILLISECONDS)) break;
-                if (!profile.hondaWake() && !profile.nwt150Pro2025()) Thread.sleep(1200);
+                if (!profile.easyConn() || closed) throw error;
+                // A valid reverse identity exchange can finish while the wake probe is timing out.
+                if (allowReverse) {
+                    if (identified.await(1200, TimeUnit.MILLISECONDS)) break;
+                } else if (attempt < 4) {
+                    Thread.sleep(1200);
+                }
+                if (attempt == 4) throw error;
             }
         }
         long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(20);
@@ -380,6 +387,7 @@ final class TailingConnection implements AutoCloseable {
         boolean keepaliveStarted = false;
         while (!closed) {
             TailingProtocol.Message request=TailingProtocol.read(socket.getInputStream(),true);
+            check();
             int command=request.command();
             remember(controlCodes, command);
             boolean startsKeepalive = profile.usesMtxHandshake() && (command==0x10000 || command==0x20000)
@@ -584,6 +592,7 @@ final class TailingConnection implements AutoCloseable {
         socket.setSoTimeout(0);
         while (!closed) {
             var request=TailingProtocol.readAuxiliary(socket.getInputStream());
+            check();
             remember(mediaCodes, request.command());
             byte[] response;
             switch (request.command()) {
@@ -770,7 +779,13 @@ final class TailingConnection implements AutoCloseable {
         if(!profile.easyConn() && !closed && control!=null)try{sendControl(control,0x20590,"{\"control\":0}");}
         catch(IOException ignored){}
     }
-    private void check()throws IOException {if(failure!=null)throw failure;if(closed)throw new IOException("台铃会话已停止");}
-    private void fail(Exception e){if(!closed){failure=e instanceof IOException?(IOException)e:new IOException(e);close();}}
+    private void check()throws IOException {if(failure!=null)throw failure;if(closed)throw new IOException(brand()+"会话已停止");}
+    private void fail(Exception e) {
+        synchronized (this) {
+            if (closed || failure != null) return;
+            failure = e instanceof IOException ? (IOException)e : new IOException(e);
+        }
+        close();
+    }
     @Override public void close(){closed=true;logSummary();for(Closeable c:resources)try{c.close();}catch(IOException ignored){}threads.shutdownNow();}
 }
