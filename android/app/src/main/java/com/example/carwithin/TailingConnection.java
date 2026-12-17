@@ -93,9 +93,10 @@ final class TailingConnection implements AutoCloseable {
                 break;
             } catch (IOException error) {
                 listener.log(brand()+" 10930 第 "+attempt+" 次连接失败："+error.getMessage());
-                if (profile.hondaWake() && identified.getCount()==0) break;
+                if ((profile.hondaWake() || profile.nwt150Pro2025()) && identified.getCount()==0) break;
                 if (!profile.easyConn() || attempt==4 || closed) throw error;
-                Thread.sleep(1200);
+                if ((profile.hondaWake() || profile.nwt150Pro2025()) && identified.await(1200, TimeUnit.MILLISECONDS)) break;
+                if (!profile.hondaWake() && !profile.nwt150Pro2025()) Thread.sleep(1200);
             }
         }
         long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(20);
@@ -348,10 +349,6 @@ final class TailingConnection implements AutoCloseable {
         }
         return out;
     }
-    static boolean isNwtClientInfoAck(StreamProfile profile, int command) {
-        return profile.nwt150Pro2025() && command == 0x10040;
-    }
-
     // RC401 opens two 10922 channels and only one consumes SWITCH_FRONT.
     private void showRcScreen() throws IOException {
         for (Socket channel : rcControls) sendControl(channel, 0x201d0, null);
@@ -372,7 +369,7 @@ final class TailingConnection implements AutoCloseable {
         }
     }
 
-    private void easyConnControl(Socket socket) throws Exception {
+    void easyConnControl(Socket socket) throws Exception {
         if (profile.rc401()) {
             synchronized (this) {
                 rcControls.add(socket);
@@ -385,10 +382,6 @@ final class TailingConnection implements AutoCloseable {
             TailingProtocol.Message request=TailingProtocol.read(socket.getInputStream(),true);
             int command=request.command();
             remember(controlCodes, command);
-            if (isNwtClientInfoAck(profile, command)) {
-                sendControl(socket, command + 1, request.id(), null);
-                continue;
-            }
             boolean startsKeepalive = profile.usesMtxHandshake() && (command==0x10000 || command==0x20000)
                 || (profile.qj600Rs() || profile.travel23()) && (command==0x10430 || command==0x10450);
             if (startsKeepalive && !keepaliveStarted) {
@@ -454,7 +447,7 @@ final class TailingConnection implements AutoCloseable {
                 }
                 case 0x10040,0x10430,0x103b0,0x104a0,0x10630 -> {
                     if (!profile.hondaWake() && !profile.hondaTft() && !profile.rc401() && !profile.easyConnBle() && !profile.usesMtxHandshake() &&
-                        !profile.qj600Rs() && !profile.travel23() && !(profile.ufr150Vvl() && command == 0x10630)) continue;
+                        !profile.qj600Rs() && !profile.travel23() && !profile.nwt150Pro2025() && !(profile.ufr150Vvl() && command == 0x10630)) continue;
                     if (command == 0x10040) {
                         if (!logged10040) {
                             logged10040 = true;
@@ -547,7 +540,7 @@ final class TailingConnection implements AutoCloseable {
                     listener.log("EasyConn 10922 其他命令 0x" + Integer.toHexString(command) + " (" + request.payload().length + "B)");
                     int high=command & 0xff000000;
                     if ((!profile.hondaTft() && !profile.easyConnBle() && !profile.usesMtxHandshake() && !profile.qj600Rs() &&
-                        !profile.travel23() && profile.transport()!=StreamProfile.Transport.NS150GX_TCP) ||
+                        !profile.travel23() && !profile.nwt150Pro2025() && profile.transport()!=StreamProfile.Transport.NS150GX_TCP) ||
                         (command & 1)!=0 || high==0x80000000 || high==0x60000000 ||
                         command==0x40010 || command==0x30020 || command==0x30030 ||
                         command==0x30040 || command==0x102b0) continue;
