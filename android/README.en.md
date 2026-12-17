@@ -25,6 +25,27 @@ Settings offers 20, 30, and 60 FPS for local CarLife. Actual rates depend on the
 
 Under Output settings → Display area, adjust and preview the margins for each dashboard model or restore the defaults.
 
+### New features in development (unreleased)
+
+#### MotoPlay and legacy Benelli dashboards
+
+Park first, open the dashboard connection page and stop the original projection app. Join the dashboard hotspot in Android settings. Select the experimental profile, verify the hotspot IPv4 gateway in output settings and use the current hotspot. Check the gateway in Wi-Fi details and avoid entering the phone's own address.
+
+| Model | Initial canvas | Notes |
+| --- | --- | --- |
+| CFMOTO 450MT | 800×384 | MotoPlay hotspot variant |
+| CFMOTO 450NK and 675NK | 800×400 | Each profile saves its own gateway |
+| CFMOTO 800NK Advanced | 720×712 | Separate capabilities. A 720×712 request uses 720×704 video after alignment |
+| Benelli 552X 2024 Test 2 and 2026 | 800×480 | The standard 2024 profile remains available. Default gateway 192.168.0.1 |
+| Benelli 552X 2025 | 800×368 | Fixed video size. Default gateway 192.168.0.1 |
+
+These legacy EasyConn profiles were tested against simulated dashboards. Use the phone for input. On-vehicle video, handlebar buttons and touch feedback are unverified.
+
+#### Battery and browser
+
+- Experimental read-only support for Daly / 100Balance (D2, 81 and A5) and TianPower. Battery reading is off by default. Compare live readings with the original app before saving a new device. JBD and TianPower may share FF00. Choose the actual board type.
+- Browser H.264 playback speeds up temporarily when delayed and seeks to the latest continuous range for large backlogs. A stalled decoder triggers a fresh keyframe through reconnection. Repeated failures fall back to JPEG.
+
 ### Dashboard profiles in development (unreleased)
 
 Park first and exit the manufacturer's projection app. These experimental profiles have been tested on an Android phone with simulated dashboards. Vehicle testing is pending.
