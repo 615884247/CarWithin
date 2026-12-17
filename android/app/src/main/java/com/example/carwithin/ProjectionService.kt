@@ -211,10 +211,25 @@ class ProjectionService : Service() {
     }
 
     internal fun rememberBattery(device: BmsDevice) {
-        rememberBattery(RememberedBattery(device.device.address, device.label, device.protocol.name))
+        if (!batteryEnabledState.value || bms.state.value.devices.none { it.device.address == device.device.address }) return
+        val saved = batteryDeviceState.value
+        val trial = device.protocol.requiresTrial &&
+            (saved?.id != device.device.address || saved.protocol != device.protocol.name)
+        main.removeCallbacks(retryAntBattery)
+        if (!trial) rememberBattery(RememberedBattery(device.device.address, device.label, device.protocol.name))
         xiaoha.stop()
         batteryCard.read(device.label, null)
-        bms.connect(device)
+        bms.connect(device, trial)
+    }
+
+    internal fun confirmTrialBoard() {
+        val current = bms.state.value
+        val id = current.address ?: return
+        val name = current.connected ?: return
+        if (!batteryEnabledState.value) return
+        val protocol = bms.confirmTrial() ?: return
+        rememberBattery(RememberedBattery(id, name, protocol.name))
+        batteryCard.read(name, current.reading)
     }
 
     internal fun rememberXiaoha(identity: String) {
@@ -240,7 +255,12 @@ class ProjectionService : Service() {
         if (device.protocol == ReadOnlyBms.ANT.name) resumeAntBattery()
         else if (device.protocol == null) xiaoha.start()
         else bms.start { candidate ->
-            if (candidate.device.address == device.id && candidate.protocol.name == device.protocol) rememberBattery(candidate)
+            if (candidate.device.address == device.id) {
+                val saved = ReadOnlyBms.entries.firstOrNull { it.name == device.protocol }
+                if (candidate.protocol == saved) rememberBattery(candidate)
+                else if (candidate.sharedService && (saved == ReadOnlyBms.JBD || saved == ReadOnlyBms.TIANPOWER))
+                    rememberBattery(candidate.copy(protocol = saved))
+            }
         }
         return true
     }
@@ -262,7 +282,7 @@ class ProjectionService : Service() {
                 antRetryDelay = 2000L
             }
             val source = bms.state.value
-            if (batteryEnabledState.value && batteryDeviceState.value?.id == source.address) {
+            if (source.trial == null && batteryEnabledState.value && batteryDeviceState.value?.id == source.address) {
                 batteryCard.read(source.connected.orEmpty(), it)
                 batteryHistory.read(source.address.orEmpty(), it)
             }
