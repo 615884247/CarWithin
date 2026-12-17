@@ -25,6 +25,16 @@ Settings offers 20, 30, and 60 FPS for local CarLife. Actual rates depend on the
 
 Under Output settings → Display area, adjust and preview the margins for each dashboard model or restore the defaults.
 
+### Dashboard profiles in development (unreleased)
+
+Park first and exit the manufacturer's projection app. These experimental profiles have been tested on an Android phone with simulated dashboards. Vehicle testing is pending.
+
+- **Wuyang Honda NWZ150, 7-inch** starts at 1024×600. Check for an SSID or Wi-Fi Direct name starting with `NWZ150-` or `DIRECT-go-NWZ150-`. The NWG150 has its own profile.
+- **Gaokin STORR500** uses a 480×624 portrait video area on the 480×638 display. Join the dashboard hotspot and enter its IPv4 gateway in output settings.
+- **Voge DS625X (2026)** uses the dashboard hotspot. Exit the original projection app and check the gateway, which defaults to `192.168.13.1`. The Kove 625X has a separate profile.
+- **QJMotor Xiao 600 (2024)** starts at 800×480. Open the dashboard connection screen and scan for `qj-5G-XXXX`. Verify the name and MAC address before selecting it.
+- **Haojue UFR150 VVL, QJMotor 600RS Competition and Kove 800X Touring (2023)** support manual P2P selection and a dashboard hotspot with an explicitly entered gateway. Each profile saves its own gateway.
+
 ### Adaptive canvas in Android 1.2.0
 
 Select your dashboard before starting CarLife. The default canvas follows the usable panel area and rotation. Full-map Amap and CFMOTO 800MT-X retain their resolution settings.

@@ -527,7 +527,9 @@ class ProjectionService : Service() {
     internal fun connectInstrumentAp(gatewayOverride: String? = null) {
         val model = state.value.model
         if (!model.supportsAp || route != null || state.value.connecting) return
-        val address = if (model.is500rr) gatewayOverride ?: instrumentGateway() else model.apGateway
+        val address = if (model.usesManualGateway) {
+            (gatewayOverride ?: instrumentGateway()).takeIf { it.isNotBlank() } ?: return
+        } else model.apGateway
         val connectivity = getSystemService(ConnectivityManager::class.java)
         val candidates = connectivity.allNetworks.mapNotNull { network ->
             if (connectivity.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) != true) return@mapNotNull null
@@ -559,7 +561,7 @@ class ProjectionService : Service() {
             mutableState.update { it.copy(connection = hint) }
             return
         }
-        if (model.is500rr) settings.edit().putString("gateway_" + model.name, address).apply()
+        if (model.usesManualGateway) settings.edit().putString("gateway_" + model.name, address).apply()
         apRoute = true
         route = target
         mutableState.update { it.copy(connected = true, connection = "已连接仪表热点 · AP") }
@@ -821,8 +823,8 @@ class ProjectionService : Service() {
         } else if (apRoute) {
             val link = getSystemService(ConnectivityManager::class.java).getLinkProperties(target.network())
             if (link == null ||
-                (state.value.model.usesThinkerRide || state.value.model.is500rr) && link.linkAddresses.none { it.address == target.local() } ||
-                state.value.model.is500rr && link.routes.none { it.isDefaultRoute && it.gateway == target.remote() }) {
+                (state.value.model.usesThinkerRide || state.value.model.usesManualGateway) && link.linkAddresses.none { it.address == target.local() } ||
+                state.value.model.usesManualGateway && link.routes.none { it.isDefaultRoute && it.gateway == target.remote() }) {
                 disconnect()
                 return
             }

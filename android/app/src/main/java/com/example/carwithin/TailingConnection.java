@@ -69,7 +69,7 @@ final class TailingConnection implements AutoCloseable {
     private volatile byte[] signedIdentity;
     TailingConnection(android.content.Context context,P2pController.Route route,StreamProfile profile,MirrorSession.Listener listener){this.context=context;this.route=route;this.profile=profile;this.listener=listener;}
     private <T extends Closeable> T track(T c)throws IOException {
-        resources.add(c);if(closed){c.close();throw new IOException("台铃会话已停止");}return c;
+        resources.add(c);if(closed){c.close();throw new IOException(brand()+"会话已停止");}return c;
     }
     void start()throws Exception {
         loadIdentity();
@@ -81,7 +81,10 @@ final class TailingConnection implements AutoCloseable {
             threads.execute(()->accept(server,port));
         }
         listener.stats(brand()+" Wi-Fi 已连接 · 正在协商投屏会话");
+        boolean allowReverse = profile.hondaWake() || profile.nwt150Pro2025();
         for (int attempt=1; ; attempt++) {
+            check();
+            if (allowReverse && identified.getCount()==0) break;
             try (Socket s=outbound(10930)) {
                 String packageName=profile.pxcPackage(context.getPackageName());
                 s.getOutputStream().write(TailingProtocol.message(0x70000010,new JSONObject()
@@ -93,9 +96,14 @@ final class TailingConnection implements AutoCloseable {
                 break;
             } catch (IOException error) {
                 listener.log(brand()+" 10930 第 "+attempt+" 次连接失败："+error.getMessage());
-                if (profile.hondaWake() && identified.getCount()==0) break;
-                if (!profile.easyConn() || attempt==4 || closed) throw error;
-                Thread.sleep(1200);
+                if (!profile.easyConn() || closed) throw error;
+                // A valid reverse identity exchange can finish while the wake probe is timing out.
+                if (allowReverse) {
+                    if (identified.await(1200, TimeUnit.MILLISECONDS)) break;
+                } else if (attempt < 4) {
+                    Thread.sleep(1200);
+                }
+                if (attempt == 4) throw error;
             }
         }
         long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(20);
@@ -256,12 +264,12 @@ final class TailingConnection implements AutoCloseable {
         } catch(InterruptedException e){Thread.currentThread().interrupt();}
         catch(IOException e){fail(e);}
     }
-    private void cfmotoKeepalive(Socket socket) {
+    private void controlKeepalive(Socket socket) {
         try {
             int id = 1;
             while (!closed && !socket.isClosed()) {
                 Thread.sleep(2000);
-                if (!closed && !socket.isClosed()) sendControl(socket,0x70000000,id++,null);
+                if (!closed && !socket.isClosed()) sendControl(socket,0x70000000,profile.usesMtxHandshake() || profile.travel23() ? id++ : 0,null);
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -317,6 +325,10 @@ final class TailingConnection implements AutoCloseable {
         }
     }
 
+    private static final java.time.format.DateTimeFormatter CLOCK_FORMAT =
+        java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss.SSSSSSSSS", Locale.ROOT)
+            .withResolverStyle(java.time.format.ResolverStyle.STRICT);
+
     static byte[] easyConnTimeSyncReply(byte[] payload) {
         int length = Math.max(45, payload == null ? 0 : payload.length);
         byte[] out = new byte[length];
@@ -327,31 +339,25 @@ final class TailingConnection implements AutoCloseable {
             ByteBuffer head = ByteBuffer.wrap(out).order(ByteOrder.LITTLE_ENDIAN);
             head.putInt(-2).putInt(0).putInt(1).putInt(0);
         }
-        String stamp = "";
-        if (payload != null && payload.length >= 16) {
-            int end = Math.min(payload.length, 45);
-            stamp = new String(payload, 16, end - 16, StandardCharsets.UTF_8).replace("\0", "").trim();
+        boolean echo = false;
+        if (payload != null && payload.length >= 45) {
+            // Only echo a complete, valid wire timestamp. Never send unparsed status bytes as time.
+            String stamp = new String(payload, 16, 29, StandardCharsets.US_ASCII);
+            try {
+                java.time.LocalDateTime time = java.time.LocalDateTime.parse(stamp, CLOCK_FORMAT);
+                echo = time.getYear() > 1971;
+            } catch (java.time.format.DateTimeParseException ignored) {
+                // A blank, truncated or impossible date needs a fresh local timestamp.
+            }
         }
-        int year = 0;
-        if (stamp.length() >= 4) {
-            try { year = Integer.parseInt(stamp.substring(0, 4)); }
-            catch (NumberFormatException ignored) { year = 0; }
-        }
-        boolean echo = payload != null && payload.length >= 16 && !stamp.isEmpty() && (year < 1969 || year > 1971);
         if (!echo) {
-            long now = System.currentTimeMillis();
-            java.text.SimpleDateFormat formatter = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US);
-            formatter.setTimeZone(TimeZone.getDefault());
-            String text = formatter.format(new Date(now)) + "000000";
-            byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
-            System.arraycopy(bytes, 0, out, 16, Math.min(29, bytes.length));
+            String text = java.time.LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS)
+                .format(CLOCK_FORMAT);
+            byte[] bytes = text.getBytes(StandardCharsets.US_ASCII);
+            System.arraycopy(bytes, 0, out, 16, 29);
         }
         return out;
     }
-    static boolean isNwtClientInfoAck(StreamProfile profile, int command) {
-        return profile.nwt150Pro2025() && command == 0x10040;
-    }
-
     // RC401 opens two 10922 channels and only one consumes SWITCH_FRONT.
     private void showRcScreen() throws IOException {
         for (Socket channel : rcControls) sendControl(channel, 0x201d0, null);
@@ -372,7 +378,7 @@ final class TailingConnection implements AutoCloseable {
         }
     }
 
-    private void easyConnControl(Socket socket) throws Exception {
+    void easyConnControl(Socket socket) throws Exception {
         if (profile.rc401()) {
             synchronized (this) {
                 rcControls.add(socket);
@@ -383,17 +389,21 @@ final class TailingConnection implements AutoCloseable {
         boolean keepaliveStarted = false;
         while (!closed) {
             TailingProtocol.Message request=TailingProtocol.read(socket.getInputStream(),true);
+            check();
             int command=request.command();
             remember(controlCodes, command);
-            if (isNwtClientInfoAck(profile, command)) {
-                sendControl(socket, command + 1, request.id(), null);
-                continue;
-            }
-            boolean startsKeepalive = profile.usesMtxHandshake() && (command==0x10000 || command==0x20000)
-                || (profile.qj600Rs() || profile.travel23()) && (command==0x10430 || command==0x10450);
+            // Each control socket owns one heartbeat, even if its role is announced twice.
+            boolean clockRequest = profile.binaryClock() && (command==0x10430 || command==0x10450);
+            boolean startsKeepalive = profile.controlHeartbeat() && (command==0x10000 || command==0x20000)
+                || clockRequest;
             if (startsKeepalive && !keepaliveStarted) {
                 keepaliveStarted = true;
-                threads.execute(() -> cfmotoKeepalive(socket));
+                threads.execute(() -> controlKeepalive(socket));
+            }
+            if (clockRequest) {
+                // Match travelClockReply in App/PxcConnection.swift. The payload is binary, not JSON.
+                sendControlBytes(socket, command + 1, 0, easyConnTimeSyncReply(request.payload()));
+                continue;
             }
             String response=null;
             switch (command) {
@@ -454,7 +464,7 @@ final class TailingConnection implements AutoCloseable {
                 }
                 case 0x10040,0x10430,0x103b0,0x104a0,0x10630 -> {
                     if (!profile.hondaWake() && !profile.hondaTft() && !profile.rc401() && !profile.easyConnBle() && !profile.usesMtxHandshake() &&
-                        !profile.qj600Rs() && !profile.travel23() && !(profile.ufr150Vvl() && command == 0x10630)) continue;
+                        !profile.qj600Rs() && !profile.travel23() && !profile.nwt150Pro2025() && !(profile.ufr150Vvl() && command == 0x10630)) continue;
                     if (command == 0x10040) {
                         if (!logged10040) {
                             logged10040 = true;
@@ -547,7 +557,7 @@ final class TailingConnection implements AutoCloseable {
                     listener.log("EasyConn 10922 其他命令 0x" + Integer.toHexString(command) + " (" + request.payload().length + "B)");
                     int high=command & 0xff000000;
                     if ((!profile.hondaTft() && !profile.easyConnBle() && !profile.usesMtxHandshake() && !profile.qj600Rs() &&
-                        !profile.travel23() && profile.transport()!=StreamProfile.Transport.NS150GX_TCP) ||
+                        !profile.travel23() && !profile.nwt150Pro2025() && profile.transport()!=StreamProfile.Transport.NS150GX_TCP) ||
                         (command & 1)!=0 || high==0x80000000 || high==0x60000000 ||
                         command==0x40010 || command==0x30020 || command==0x30030 ||
                         command==0x30040 || command==0x102b0) continue;
@@ -591,13 +601,14 @@ final class TailingConnection implements AutoCloseable {
         socket.setSoTimeout(0);
         while (!closed) {
             var request=TailingProtocol.readAuxiliary(socket.getInputStream());
+            check();
             remember(mediaCodes, request.command());
             byte[] response;
             switch (request.command()) {
                 case 16 -> {
                     response=profile.travel23() ? travel23CaptureReply(request.payload()) : profile.zontes150D()
                         ? zontes150DCaptureReply(request.payload(),signedIdentity)
-                        : easyConnCaptureReply(request.payload(),profile.usesMtxHandshake());
+                        : easyConnCaptureReply(request.payload(),profile.usesMtxHandshake() || profile.storr500());
                     if (profile.rc401() || profile.hondaTft() || profile.transport()==StreamProfile.Transport.NS150LA_TCP || profile.easyConnBle()) {
                         ByteBuffer.wrap(response).order(ByteOrder.LITTLE_ENDIAN).putInt(0,3);
                         if ((!profile.hondaTft() && !profile.rc401() && !profile.easyConnBle()) || response[8]==0) response=Arrays.copyOf(response,8);
@@ -726,6 +737,7 @@ final class TailingConnection implements AutoCloseable {
                 throw new IOException("EasyConn H.264 帧格式无效");
             if (Avc.startLength(annexB,0)==3) annexB=Avc.join(new byte[1],annexB);
             var request=TailingProtocol.readAuxiliary(s.getInputStream());
+            check();
             if (request.command()!=114 || request.payload().length!=0)
                 throw new IOException("EasyConn 拉帧格式无效");
             var out=s.getOutputStream();
@@ -777,7 +789,13 @@ final class TailingConnection implements AutoCloseable {
         if(!profile.easyConn() && !closed && control!=null)try{sendControl(control,0x20590,"{\"control\":0}");}
         catch(IOException ignored){}
     }
-    private void check()throws IOException {if(failure!=null)throw failure;if(closed)throw new IOException("台铃会话已停止");}
-    private void fail(Exception e){if(!closed){failure=e instanceof IOException?(IOException)e:new IOException(e);close();}}
+    private void check()throws IOException {if(failure!=null)throw failure;if(closed)throw new IOException(brand()+"会话已停止");}
+    private void fail(Exception e) {
+        synchronized (this) {
+            if (closed || failure != null) return;
+            failure = e instanceof IOException ? (IOException)e : new IOException(e);
+        }
+        close();
+    }
     @Override public void close(){closed=true;logSummary();for(Closeable c:resources)try{c.close();}catch(IOException ignored){}threads.shutdownNow();}
 }
