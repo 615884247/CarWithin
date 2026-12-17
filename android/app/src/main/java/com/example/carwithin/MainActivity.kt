@@ -137,13 +137,14 @@ private val instrumentBrands = listOf(
     "极核" to listOf(InstrumentModel.ZEEHO, InstrumentModel.ZEEHO_AE5I, InstrumentModel.ZEEHO_SEPLUS, InstrumentModel.ZEEHO_AE2, InstrumentModel.ZEEHO_AE4I, InstrumentModel.ZEEHO_AE6, InstrumentModel.ZEEHO_AE3),
     "春风" to listOf(InstrumentModel.CFMOTO_5, InstrumentModel.CFMOTO_62, InstrumentModel.CFMOTO_700MT,
         InstrumentModel.CFMOTO_800MT, InstrumentModel.CFMOTO_800MTX, InstrumentModel.CFMOTO_675SRR, InstrumentModel.CFMOTO_500SR),
-    "本田" to listOf(InstrumentModel.HONDA_NS150LA, InstrumentModel.HONDA_NS125LA, InstrumentModel.HONDA_NS150GX, InstrumentModel.HONDA_NWG150, InstrumentModel.HONDA_NWF150, InstrumentModel.WUYANG_NWT150_PRO_2025),
+    "本田" to listOf(InstrumentModel.HONDA_NS150LA, InstrumentModel.HONDA_NS125LA, InstrumentModel.HONDA_NS150GX, InstrumentModel.HONDA_NWG150, InstrumentModel.HONDA_NWZ150, InstrumentModel.HONDA_NWF150, InstrumentModel.WUYANG_NWT150_PRO_2025),
     "赛科龙" to listOf(InstrumentModel.ZONGSHEN_RT150E, InstrumentModel.ZONGSHEN_RT250, InstrumentModel.ZONGSHEN_RC401),
     "贝纳利" to listOf(InstrumentModel.BENELLI_TRK, InstrumentModel.BENELLI_552X_2024),
-    "无极" to listOf(InstrumentModel.VOGE_DS800X, InstrumentModel.VOGE_SR150C, InstrumentModel.VOGE_SR250GT),
+    "高金" to listOf(InstrumentModel.GAOKIN_STORR500),
+    "无极" to listOf(InstrumentModel.VOGE_DS625X_2026, InstrumentModel.VOGE_DS800X, InstrumentModel.VOGE_SR150C, InstrumentModel.VOGE_SR250GT),
     "升仕" to listOf(InstrumentModel.ZONTES_150D, InstrumentModel.ZONTES_368E, InstrumentModel.ZONTES_368G, InstrumentModel.ZONTES_703RR),
     "豪爵" to listOf(InstrumentModel.HAOJUE_UFR150_VVL),
-    "钱江" to listOf(InstrumentModel.QJ_SRT550, InstrumentModel.QJ_SAISA_450, InstrumentModel.QJ_SAISA_550_ES, InstrumentModel.QJ_SAI_600_RS),
+    "钱江" to listOf(InstrumentModel.QJ_SRT550, InstrumentModel.QJ_SAISA_450, InstrumentModel.QJ_SAISA_550_ES, InstrumentModel.QJ_SAI_600_RS, InstrumentModel.QJ_XIAO_600_2024),
     "首驱" to listOf(InstrumentModel.SHOUQU_43, InstrumentModel.SHOUQU_FIVE, InstrumentModel.SHOUQU_FIVE_JPEG, InstrumentModel.SHOUQU_62),
     "张雪" to listOf(InstrumentModel.ZXMOTO_820R, InstrumentModel.ZXMOTO_500RR_2025, InstrumentModel.ZXMOTO_500RR_2026),
     "凯越" to listOf(InstrumentModel.KOVE_625X, InstrumentModel.KOVE_450RR_MAN_ISLAND_1, InstrumentModel.KOVE_450R_2024, InstrumentModel.KOVE_450RR_MAN_ISLAND_2, InstrumentModel.KOVE_450RR_HP, InstrumentModel.KOVE_450R, InstrumentModel.KOVE_450_RALLY, InstrumentModel.KOVE_800X, InstrumentModel.KOVE_800X_HARD, InstrumentModel.KOVE_800X_TRAVEL_2023),
@@ -1089,7 +1090,7 @@ class MainActivity : ComponentActivity() {
                     when {
                         state.connecting -> "连接期间请保持仪表在投屏页面。"
                         state.connected -> state.output
-                        state.model.is500rr -> "退出原厂投屏，手机加入仪表 Wi-Fi，再到连接设置核对网关。"
+                        state.model.gatewayOnly -> "退出原厂投屏，手机加入仪表 Wi-Fi，再到连接设置核对网关。"
                         state.model == InstrumentModel.ZONGSHEN_RC401 -> "让仪表加入手机热点，再到连接设置填写仪表 IP。"
                         else -> "让仪表进入投屏模式，再到连接设置扫描并选择仪表。"
                     },
@@ -1171,12 +1172,27 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
+    private fun ManualGateway(service: ProjectionService, model: InstrumentModel) {
+        var gateway by remember(model) { mutableStateOf(service.instrumentGateway()) }
+        Text("请先让手机加入仪表热点。仅在当前 Wi-Fi 的网关与下方地址一致时连接。",
+            Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
+        androidx.compose.material3.OutlinedTextField(
+            value = gateway, singleLine = true,
+            onValueChange = { gateway = it.trim().take(15) },
+            label = { Text("仪表热点网关 IPv4") },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+        Setting(Icons.Outlined.Share, Indigo, "使用当前 Wi-Fi 热点（AP）", enabled = gateway.isNotBlank()) {
+            service.connectInstrumentAp(gateway)
+        }
+    }
+
+    @Composable
     private fun Output(service: ProjectionService, state: ProjectionState) {
         if (!state.model.isInstrument) {
             Group("输出设置") { ModelSelector(service, state) }
             if (state.model == InstrumentModel.BROWSER) {
                 Group("接收设备") {
-                    Text("启动 CarLife 后，首页会显示浏览器地址。", Modifier.padding(16.dp))
+                    Text("启动后在首页查看地址。百度 CarLife+ 会跟随主接收页尺寸，调整时可能短暂停顿。其他组件下次启动时应用新尺寸。", Modifier.padding(16.dp))
                     state.browserScreens.forEach { size ->
                         Rule()
                         Setting(Icons.Outlined.CheckCircle, Blue, "接收页尺寸", size)
@@ -1208,18 +1224,8 @@ class MainActivity : ComponentActivity() {
                 Setting(Icons.Outlined.Share, Indigo, "使用本机热点连接仪表", enabled = address.isNotBlank()) {
                     service.connectRc401(address)
                 }
-            } else if (!state.connected && state.model.is500rr) {
-                var gateway by remember(state.model) { mutableStateOf(service.instrumentGateway()) }
-                Text("请先让手机加入仪表热点。仅在当前 Wi-Fi 的网关与下方地址一致时连接。",
-                    Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
-                androidx.compose.material3.OutlinedTextField(
-                    value = gateway, singleLine = true,
-                    onValueChange = { gateway = it.trim().take(15) },
-                    label = { Text("仪表热点网关 IPv4") },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-                Setting(Icons.Outlined.Share, Indigo, "使用当前 Wi-Fi 热点（AP）", enabled = gateway.isNotBlank()) {
-                    service.connectInstrumentAp(gateway)
-                }
+            } else if (!state.connected && state.model.gatewayOnly) {
+                ManualGateway(service, state.model)
             } else if (!state.connected && !state.connecting && !state.model.usesEasyConnBle) {
                 Rule()
                 Setting(Icons.Outlined.Search, Blue, "扫描仪表", onClick = ::scan)
@@ -1233,7 +1239,10 @@ class MainActivity : ComponentActivity() {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (state.model.supportsAp) {
+                if (state.model.usesManualGateway) {
+                    Rule()
+                    ManualGateway(service, state.model)
+                } else if (state.model.supportsAp) {
                     Rule()
                     Setting(Icons.Outlined.Share, Indigo, "使用当前 Wi-Fi 热点（AP）") {
                         if (state.model.usesNamedAp &&
