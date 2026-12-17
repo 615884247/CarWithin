@@ -96,14 +96,14 @@ internal enum class InstrumentModel(val title: String, val profile: StreamProfil
 
     val isInstrument get() = profile != null
     val isShouqu get() = this == SHOUQU_43 || this == SHOUQU_FIVE || this == SHOUQU_FIVE_JPEG || this == SHOUQU_62
-    val usesNamedAp get() = isShouqu || this == ZXMOTO_820R || (name.startsWith("CFMOTO_") && !gatewayOnly) || name.startsWith("HONDA_") || this == ZONGSHEN_RT150E || this == ZONGSHEN_RT250
+    val usesNamedAp get() = profile?.isZeeho() == true || isShouqu || this == ZXMOTO_820R || (name.startsWith("CFMOTO_") && !preferGateway) || name.startsWith("HONDA_") || this == ZONGSHEN_RT150E || this == ZONGSHEN_RT250
     val usesThinkerRide get() = profile?.transport() == StreamProfile.Transport.THINKERRIDE_TCP
     val usesEasyConnBle get() = profile?.easyConnBle() == true
     val is500rr get() = profile?.zxmoto500rr() == true
-    val gatewayOnly get() = profile?.legacyPxc() == true || is500rr || this == GAOKIN_STORR500 || this == VOGE_DS625X_2026
-    val usesManualGateway get() = gatewayOnly || this == HAOJUE_UFR150_VVL ||
+    val preferGateway get() = profile?.legacyPxc() == true || is500rr || this == GAOKIN_STORR500 || this == VOGE_DS625X_2026
+    val usesManualGateway get() = preferGateway || this == HAOJUE_UFR150_VVL ||
         this == QJ_SAI_600_RS || this == KOVE_800X_TRAVEL_2023
-    val supportsAp get() = usesManualGateway || apGateway != null || usesNamedAp || usesThinkerRide
+    val supportsAp get() = supportsPeer && !p2pOnly
     val apGateway get() = when (this) {
         HONDA_NWF150 -> "192.168.0.1"
         VOGE_DS625X_2026 -> "192.168.13.1"
@@ -154,7 +154,7 @@ internal enum class InstrumentModel(val title: String, val profile: StreamProfil
     }
 
     fun matchesP2p(name: String?, showAll: Boolean): Boolean =
-        isInstrument && !gatewayOnly && this != ZONGSHEN_RC401 && !name.isNullOrBlank() && (showAll || matches(name))
+        supportsPeer && !name.isNullOrBlank() && (showAll || matches(name))
 }
 
 /** The decoder owns its input bitmap. Copy once only for an active instrument output. */
