@@ -12,6 +12,9 @@ internal enum class InstrumentModel(val title: String, val profile: StreamProfil
     NINEBOT_FIVE("九号 5 寸", StreamProfile.defaults()),
     NINEBOT_SEVEN("九号 7 寸（实验）", StreamProfile.sevenInch()),
     BROWSER("局域网浏览器", null),
+    IMPORTED("外部车型预设", StreamProfile.defaults()),
+    VOGE_250RR("无极 250RR（实验）", StreamProfile.easyConn(800, 480, 30, 3500000, StreamProfile.Transport.VOGE_PXC)),
+    TAILING_SEVEN("台铃 7 寸（实验）", StreamProfile.easyConn(1024, 600, 30, 4000000, StreamProfile.Transport.TAILING_SEVEN)),
     TAILING("台铃 4.3 寸", StreamProfile.tailing43()),
     ZEEHO("极核 6.2 寸", StreamProfile.zeeho62()),
     ZEEHO_AE5I("极核 AE5i Pro 6.2 寸（实验）", StreamProfile.zeehoAe5i()),
@@ -100,7 +103,7 @@ internal enum class InstrumentModel(val title: String, val profile: StreamProfil
     val usesThinkerRide get() = profile?.transport() == StreamProfile.Transport.THINKERRIDE_TCP
     val usesEasyConnBle get() = profile?.easyConnBle() == true
     val is500rr get() = profile?.zxmoto500rr() == true
-    val preferGateway get() = profile?.legacyPxc() == true || is500rr || this == GAOKIN_STORR500 || this == VOGE_DS625X_2026
+    val preferGateway get() = this == VOGE_250RR || profile?.legacyPxc() == true || is500rr || this == GAOKIN_STORR500 || this == VOGE_DS625X_2026
     val usesManualGateway get() = preferGateway || this == HAOJUE_UFR150_VVL ||
         this == QJ_SAI_600_RS || this == KOVE_800X_TRAVEL_2023
     val supportsAp get() = supportsPeer && !p2pOnly
@@ -124,7 +127,7 @@ internal enum class InstrumentModel(val title: String, val profile: StreamProfil
     fun matches(name: String?) = when (this) {
         NINEBOT_FIVE -> DeviceCatalog.ninebotFiveCandidate(name)
         NINEBOT_SEVEN -> name?.matches(Regex("DIRECT-[A-Za-z0-9]{8}")) == true
-        TAILING -> DeviceCatalog.tailingCandidate(name)
+        TAILING, TAILING_SEVEN -> DeviceCatalog.tailingCandidate(name)
         ZEEHO, ZEEHO_AE5I, ZEEHO_AE4I, ZEEHO_AE3, ZEEHO_AE6, ZEEHO_SEPLUS, ZEEHO_AE2, QJ_SAISA_450 ->
             DeviceCatalog.zeehoCandidate(name)
         QJ_SAISA_550_ES -> DeviceCatalog.qj550EsCandidate(name)
@@ -137,7 +140,7 @@ internal enum class InstrumentModel(val title: String, val profile: StreamProfil
         HONDA_NS125LA -> name?.startsWith("DIRECT-LA-", ignoreCase = true) == true
         HONDA_NWG150 -> name?.matches(Regex("(?i)(?:DIRECT-go-)?NWG150-[A-Za-z0-9]{6}")) == true
         HONDA_NWZ150 -> name?.matches(Regex("(?i)(?:DIRECT-go-)?NWZ150-[A-Za-z0-9]{6}")) == true
-        VOGE_SR250GT -> name?.matches(Regex("(?i)(?:DIRECT-)?VOGE-[0-9A-F]{4}")) == true
+        VOGE_250RR, VOGE_SR250GT -> name?.matches(Regex("(?i)(?:DIRECT-)?VOGE-[0-9A-F]{4}")) == true
         QJ_XIAO_600_2024 -> name?.matches(Regex("(?i)(?:DIRECT-)?qj-5G-[0-9a-f]{4}")) == true
         CFMOTO_450MT, CFMOTO_450NK, CFMOTO_675NK, CFMOTO_800NK_ADVANCED,
         BENELLI_552X_2024_TEST2, BENELLI_552X_2025, BENELLI_552X_2026,
@@ -149,6 +152,7 @@ internal enum class InstrumentModel(val title: String, val profile: StreamProfil
         BENELLI_TRK, BENELLI_552X_2024, VOGE_DS800X, VOGE_SR150C, ZONTES_150D, ZONTES_368E, ZONTES_368G, ZONTES_703RR, QJ_SRT550, KOVE_450RR_HP, KOVE_450RR_MAN_ISLAND_1, KOVE_450R_2024 -> false
         ZXMOTO_820R -> name?.matches(Regex("(?i)(?:iteAP|ZXMOTO-[A-Za-z0-9-]+)")) == true
         HAOJUE_UFR150_VVL, QJ_SAI_600_RS, KOVE_800X_TRAVEL_2023 -> false
+        IMPORTED -> !name.isNullOrBlank()
         BROWSER, WUYANG_NWT150_PRO_2025 -> false
         else -> DeviceCatalog.ninebotCandidate(name)
     }
@@ -283,6 +287,8 @@ internal class InstrumentOutput(
     onFinished: (String?) -> Unit,
     onAcknowledged: (Long) -> Unit,
     onTransportLost: (String) -> Unit,
+    imported: VehicleProfile? = null,
+    onInput: (Boolean, ByteArray) -> Unit = { _, _ -> },
 ) {
     private val session = MirrorSession(context, route, null, false, profile, preview?.source(profile, displayArea), object : MirrorSession.Listener {
         override fun log(message: String) {
@@ -295,11 +301,15 @@ internal class InstrumentOutput(
         override fun stats(message: String) = onStatus(message)
         override fun finished() = onFinished(null)
         override fun finished(reason: String?) = onFinished(reason)
+        override fun input(button: Boolean, payload: ByteArray) = onInput(button, payload)
         override fun acknowledged(elapsed: Long) = onAcknowledged(elapsed)
         override fun transportLost(reason: String) = onTransportLost(reason)
     }, thinkerRideBle)
 
+    init { session.externalProfile(imported) }
+
     fun run() = session.run()
+    fun restorePage() = session.restorePage()
     fun stop() = session.stop()
 
     companion object {
