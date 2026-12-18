@@ -136,10 +136,12 @@ private val instrumentBrands = listOf(
     "台铃" to listOf(InstrumentModel.TAILING),
     "极核" to listOf(InstrumentModel.ZEEHO, InstrumentModel.ZEEHO_AE5I, InstrumentModel.ZEEHO_SEPLUS, InstrumentModel.ZEEHO_AE2, InstrumentModel.ZEEHO_AE4I, InstrumentModel.ZEEHO_AE6, InstrumentModel.ZEEHO_AE3),
     "春风" to listOf(InstrumentModel.CFMOTO_5, InstrumentModel.CFMOTO_62, InstrumentModel.CFMOTO_700MT,
-        InstrumentModel.CFMOTO_800MT, InstrumentModel.CFMOTO_800MTX, InstrumentModel.CFMOTO_675SRR, InstrumentModel.CFMOTO_500SR),
+        InstrumentModel.CFMOTO_800MT, InstrumentModel.CFMOTO_800MTX, InstrumentModel.CFMOTO_675SRR, InstrumentModel.CFMOTO_500SR,
+        InstrumentModel.CFMOTO_450MT, InstrumentModel.CFMOTO_450NK, InstrumentModel.CFMOTO_675NK, InstrumentModel.CFMOTO_800NK_ADVANCED),
     "本田" to listOf(InstrumentModel.HONDA_NS150LA, InstrumentModel.HONDA_NS125LA, InstrumentModel.HONDA_NS150GX, InstrumentModel.HONDA_NWG150, InstrumentModel.HONDA_NWZ150, InstrumentModel.HONDA_NWF150, InstrumentModel.WUYANG_NWT150_PRO_2025),
     "赛科龙" to listOf(InstrumentModel.ZONGSHEN_RT150E, InstrumentModel.ZONGSHEN_RT250, InstrumentModel.ZONGSHEN_RC401),
-    "贝纳利" to listOf(InstrumentModel.BENELLI_TRK, InstrumentModel.BENELLI_552X_2024),
+    "贝纳利" to listOf(InstrumentModel.BENELLI_TRK, InstrumentModel.BENELLI_552X_2024,
+        InstrumentModel.BENELLI_552X_2024_TEST2, InstrumentModel.BENELLI_552X_2025, InstrumentModel.BENELLI_552X_2026),
     "高金" to listOf(InstrumentModel.GAOKIN_STORR500),
     "无极" to listOf(InstrumentModel.VOGE_DS625X_2026, InstrumentModel.VOGE_DS800X, InstrumentModel.VOGE_SR150C, InstrumentModel.VOGE_SR250GT),
     "升仕" to listOf(InstrumentModel.ZONTES_150D, InstrumentModel.ZONTES_368E, InstrumentModel.ZONTES_368G, InstrumentModel.ZONTES_703RR),
@@ -154,6 +156,7 @@ private val instrumentBrands = listOf(
 class MainActivity : ComponentActivity() {
     private var projection by mutableStateOf<ProjectionService?>(null)
     private var wifiPermissionDenied by mutableStateOf(false)
+    private var inspectOnly = false
     private var bound = false
     private var resumed by mutableStateOf(false)
     private var floatingPreview by mutableStateOf(false)
@@ -180,7 +183,7 @@ class MainActivity : ComponentActivity() {
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (hasWifiPermission()) {
             wifiPermissionDenied = false
-            projection?.scan()
+            if (inspectOnly) projection?.inspectConnections() else projection?.scan()
         } else {
             projection?.record("请授予附近 Wi-Fi 设备或精确位置权限，然后重新扫描")
             wifiPermissionDenied = true
@@ -189,7 +192,7 @@ class MainActivity : ComponentActivity() {
     private val instrumentHotspotPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED &&
             projection?.state?.value?.model?.usesNamedAp == true) {
-            projection?.connectInstrumentAp()
+            projection?.inspectConnections()
         }
     }
     private val thinkerRidePermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -342,6 +345,11 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Interface() {
         var page by rememberSaveable { mutableStateOf(Page.HOME) }
+        var pairingParent by rememberSaveable { mutableStateOf(Page.SETTINGS) }
+        fun showPairing() {
+            pairingParent = page
+            page = Page.VEHICLES
+        }
         var outputParent by rememberSaveable { mutableStateOf(Page.HOME) }
         var coffeeFromSettings by rememberSaveable { mutableStateOf(false) }
         var supportRoot by rememberSaveable { mutableStateOf(Page.COFFEE) }
@@ -433,7 +441,8 @@ class MainActivity : ComponentActivity() {
         }
         fun back() {
             page = when (page) {
-                Page.ABOUT, Page.DIAGNOSTICS, Page.VEHICLES, Page.VEHICLE_NAME, Page.BATTERY, Page.SOUND -> Page.SETTINGS
+                Page.VEHICLES -> pairingParent
+                Page.ABOUT, Page.DIAGNOSTICS, Page.VEHICLE_NAME, Page.BATTERY, Page.SOUND -> Page.SETTINGS
                 Page.BATTERY_FIELDS -> Page.BATTERY_CARD
                 Page.BATTERY_DEVICE, Page.BATTERY_SUPPORT, Page.BATTERY_CARD, Page.BATTERY_RECORDS, Page.BATTERY_DETAILS -> Page.BATTERY
                 Page.HISTORY -> Page.ABOUT
@@ -572,9 +581,9 @@ class MainActivity : ComponentActivity() {
                             when (visiblePage) {
                                 Page.HOME -> {
                                     if (service == null) Text("正在启动投屏服务…")
-                                    else Home(service, state, { showOutput(Page.HOME) }, { page = Page.FULLSCREEN }, visiblePage == page)
+                                    else Home(service, state, { showOutput(Page.HOME) }, ::showPairing, { page = Page.FULLSCREEN }, visiblePage == page)
                                 }
-                                Page.OUTPUT -> if (service != null) Output(service, state)
+                                Page.OUTPUT -> if (service != null) Output(service, state, ::showPairing)
                                 Page.VEHICLES -> if (service != null) VehiclePairing(service, state)
                                 Page.VEHICLE_NAME -> if (service != null) VehicleName(service, state)
                                 Page.BATTERY -> if (service != null) BatteryOverview(service,
@@ -613,10 +622,7 @@ class MainActivity : ComponentActivity() {
                                 Page.SETTINGS -> {
                                     Group("连接与输出") {
                                         Setting(Icons.AutoMirrored.Outlined.List, Orange, "使用说明") {
-                                            result = UpdateResult("使用说明",
-                                                "1. 打开手机 Wi-Fi，让仪表进入投屏模式。\n\n" +
-                                                    "2. 在「当前输出」选择局域网浏览器或仪表车型。使用仪表时，在输出设置中连接自己的仪表。\n\n" +
-                                                    "3. 回首页启动本机 CarLife。浏览器模式下，把首页显示的地址在同一 Wi-Fi 的接收设备中打开。仪表可以用动态测试图检查。")
+                                            result = UpdateResult("使用说明", state.model.usage)
                                         }
                                         Rule()
                                         Setting(Icons.Outlined.Settings, Blue, "Wi-Fi 与网络") {
@@ -629,7 +635,7 @@ class MainActivity : ComponentActivity() {
                                             val ble by service.vehicleBle.state.collectAsState()
                                             Rule()
                                             Setting(Icons.Outlined.Share, Blue, "车辆配对", ble.saved?.name ?: "未选车辆") {
-                                                page = Page.VEHICLES
+                                                showPairing()
                                             }
                                         }
                                         Rule()
@@ -951,7 +957,7 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun Home(
-        service: ProjectionService, state: ProjectionState, showOutput: () -> Unit, fullScreen: () -> Unit, showLiveSurface: Boolean,
+        service: ProjectionService, state: ProjectionState, showOutput: () -> Unit, showPairing: () -> Unit, fullScreen: () -> Unit, showLiveSurface: Boolean,
     ) {
         val colors = MaterialTheme.colorScheme
         Group {
@@ -965,7 +971,11 @@ class MainActivity : ComponentActivity() {
                             color = colors.onSurfaceVariant)
                     }
                 }
-                Text("使用兼容的车联组件运行 CarLife，并在本机查看画面。",
+                Text(when {
+                    !state.model.isInstrument -> "启动后回到这里，在同一局域网的浏览器打开下方地址。"
+                    state.model.p2pOnly -> "本机可独立预览。投到仪表需连接 P2P，无需加入普通 Wi-Fi。"
+                    else -> "可先启动并在手机预览。仪表投屏还需连接车辆，当前方式为 " + state.model.connectionMethod + "。"
+                },
                     color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 Surface(color = colors.primaryContainer, contentColor = colors.onPrimaryContainer,
                     shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1063,6 +1073,20 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        if (state.model.isInstrument) Group {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(state.vehicleLabel.ifBlank { state.model.title },
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                InstrumentStatus(service, state, showPairing, onHome = true)
+                FilledTonalButton(onClick = showOutput, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(when {
+                        state.connected -> "连接设置与测试"
+                        state.model.p2pOnly -> "连接 P2P 仪表"
+                        else -> "连接设置"
+                    })
+                }
+            }
+        }
         if (state.carLifeRunning && showLiveSurface) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.fillMaxWidth().aspectRatio(state.width.toFloat() / state.height)
@@ -1079,30 +1103,61 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        if (state.model.isInstrument) Group {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(ImageVector.vectorResource(R.drawable.ic_output_screen), null, tint = colors.tertiary)
-                    Text(state.vehicleLabel.ifBlank { "摩托车仪表连接" },
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    }
+
+    @Composable
+    private fun InstrumentStatus(
+        service: ProjectionService, state: ProjectionState, showPairing: () -> Unit, onHome: Boolean = false,
+    ) {
+        val model = state.model
+        var now by remember(state.outputStartedMs, state.lastReplyMs) {
+            androidx.compose.runtime.mutableLongStateOf(android.os.SystemClock.elapsedRealtime())
+        }
+        LaunchedEffect(state.outputStartedMs, state.lastReplyMs) {
+            if (model.supportsVehicleBle && state.outputRunning) {
+                val deadline = maxOf(state.outputStartedMs, state.lastReplyMs) + REPLY_WINDOW_MS
+                kotlinx.coroutines.delay((deadline - now).coerceAtLeast(0))
+                now = android.os.SystemClock.elapsedRealtime()
+            }
+        }
+        val reply = state.dashboardReply(now)
+        val prompt = when {
+            state.connecting -> state.connection
+            !state.connected && state.pictureReady -> "手机已有画面，仪表尚未连接 · " + model.connectionMethod
+            !state.connected -> "仪表尚未连接 · " + model.connectionMethod
+            !state.outputRunning -> state.connection
+            reply != null -> reply
+            else -> state.output
+        }
+        if (onHome || reply != null) {
+            Text(prompt, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+        }
+        if (onHome && !state.connected && !state.connecting && !state.carLifeRunning) {
+            Text(model.setup, style = MaterialTheme.typography.bodySmall)
+        } else if (!state.outputRunning && state.carLifeRunning && !state.connecting) {
+            val detail = if (!state.connected && state.connection != "仪表未连接") state.connection else state.output
+            Text(detail, style = MaterialTheme.typography.bodySmall)
+        }
+        if (model.supportsVehicleBle) {
+            val ble by service.vehicleBle.state.collectAsState()
+            val needsHelp = reply == NO_REPLY || state.carLifeRunning && !state.outputRunning && ble.saved != null && !ble.busy
+            var expanded by remember(model) { mutableStateOf(false) }
+            if (needsHelp || expanded) {
+                Text(when {
+                    ble.saved != null -> "检查已选车辆与当前仪表的关联。若九号出行更新了密钥，请重新配对。"
+                    !state.carLifeRunning -> "先启动本机 CarLife，再到九号出行开启投屏导航。也可以在这里配对车辆，启动时自动唤醒仪表。"
+                    else -> model.pairingTip
+                },
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FilledTonalButton(onClick = {
+                    if (state.testPattern) service.stopTest()
+                    if (state.carLifeRunning) service.stopCarLife()
+                    showPairing()
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (state.canChangeModel) "前往车辆配对" else "停止投屏并前往车辆配对")
                 }
-                Text(
-                    when {
-                        state.connecting -> "连接期间请保持仪表在投屏页面。"
-                        state.connected -> state.output
-                        state.model.gatewayOnly -> "退出原厂投屏，手机加入仪表 Wi-Fi，再到连接设置核对网关。"
-                        state.model == InstrumentModel.ZONGSHEN_RC401 -> "让仪表加入手机热点，再到连接设置填写仪表 IP。"
-                        else -> "让仪表进入投屏模式，再到连接设置扫描并选择仪表。"
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(state.connection, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                FilledTonalButton(onClick = showOutput, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = colors.primaryContainer, contentColor = colors.primary,
-                    )) {
-                    Text("连接设置")
-                }
+            } else {
+                TextButton(onClick = { expanded = true }) { Text("没有画面？查看九号车辆配对方法") }
             }
         }
     }
@@ -1111,13 +1166,19 @@ class MainActivity : ComponentActivity() {
     private fun ModelSelector(service: ProjectionService, state: ProjectionState) {
         var expanded by remember { mutableStateOf(false) }
         var brand by remember { mutableStateOf<String?>(null) }
-        val enabled = !state.carLifeRunning && !state.outputRunning && !state.connected && !state.connecting
+        val enabled = state.canChangeModel
         fun dismiss() {
             expanded = false
             brand = null
         }
         Box {
-            Setting(Icons.Outlined.Share, Indigo, "当前输出", state.model.title, enabled = enabled, selector = true) {
+            Setting(Icons.Outlined.Share, Indigo, "当前输出", state.model.title, enabled = enabled, selector = true,
+                subtitle = when {
+                    state.testPattern -> "停止动态测试图后可切换"
+                    !enabled -> "停止 CarLife 后可切换"
+                    state.connected || state.connecting -> "换档会结束当前仪表连接"
+                    else -> null
+                }) {
                 expanded = true
             }
             DropdownMenu(expanded && enabled, ::dismiss, modifier = Modifier.widthIn(min = 216.dp)) {
@@ -1172,22 +1233,48 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun ManualGateway(service: ProjectionService, model: InstrumentModel) {
-        var gateway by remember(model) { mutableStateOf(service.instrumentGateway()) }
-        Text("请先让手机加入仪表热点。仅在当前 Wi-Fi 的网关与下方地址一致时连接。",
+    private fun HotspotChoice(service: ProjectionService, state: ProjectionState) {
+        val model = state.model
+        val ap = state.hotspot
+        var gateway by remember(model, ap?.gateway) {
+            mutableStateOf(service.instrumentGateway().ifBlank { ap?.gateway.orEmpty() })
+        }
+        var confirming by remember(model, ap) { mutableStateOf(false) }
+        Text("仪表热点（AP）", Modifier.padding(start = 16.dp, top = 12.dp), fontWeight = FontWeight.SemiBold)
+        Text(ap?.label ?: "未发现可用热点。如车机提供热点，请在系统加入仪表 Wi-Fi 后返回检查。",
             Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
-        androidx.compose.material3.OutlinedTextField(
-            value = gateway, singleLine = true,
-            onValueChange = { gateway = it.trim().take(15) },
-            label = { Text("仪表热点网关 IPv4") },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-        Setting(Icons.Outlined.Share, Indigo, "使用当前 Wi-Fi 热点（AP）", enabled = gateway.isNotBlank()) {
-            service.connectInstrumentAp(gateway)
+        if (model.usesManualGateway) {
+            androidx.compose.material3.OutlinedTextField(
+                value = gateway, singleLine = true,
+                onValueChange = { gateway = it.trim().take(15) },
+                label = { Text("仪表热点网关 IPv4") },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+        }
+        if (ap != null) {
+            if (model.usesNamedAp && ap.ssid == null &&
+                checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                Setting(Icons.Outlined.Settings, Blue, "允许读取热点名称", subtitle = "需要精确位置权限和系统定位开关") {
+                    instrumentHotspotPermission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+                }
+            } else {
+                Setting(Icons.Outlined.Share, Indigo, "使用当前仪表热点", enabled = !model.usesManualGateway || gateway.isNotBlank()) {
+                    confirming = true
+                }
+            }
+            if (confirming) AlertDialog(
+                onDismissRequest = { confirming = false },
+                title = { Text("确认这是仪表热点？") },
+                text = { Text(ap.label + "\n请在系统中核对名称和网关。连接后可能立即投屏，切勿选择家庭或办公网络。") },
+                confirmButton = { TextButton(onClick = {
+                    confirming = false
+                    service.connectInstrumentAp(ap, gateway)
+                }) { Text("确认连接") } },
+                dismissButton = { TextButton(onClick = { confirming = false }) { Text("取消") } })
         }
     }
 
     @Composable
-    private fun Output(service: ProjectionService, state: ProjectionState) {
+    private fun Output(service: ProjectionService, state: ProjectionState, showPairing: () -> Unit) {
         if (!state.model.isInstrument) {
             Group("输出设置") { ModelSelector(service, state) }
             if (state.model == InstrumentModel.BROWSER) {
@@ -1203,19 +1290,28 @@ class MainActivity : ComponentActivity() {
         }
         var editingArea by remember(state.model) { mutableStateOf(false) }
         var readingInstrumentQr by remember(state.model) { mutableStateOf(false) }
-        if (readingInstrumentQr) InstrumentQrDialog { readingInstrumentQr = false }
+        LaunchedEffect(state.model, resumed, state.connected, state.connecting) {
+            if (resumed && !state.connected && !state.connecting) service.inspectConnections()
+        }
+        if (readingInstrumentQr && state.model.hasInstrumentQr) InstrumentQrDialog { readingInstrumentQr = false }
+        if (state.model.usesThinkerRide) ThinkerRideDashboard(service, state)
         Group("输出设置") {
             ModelSelector(service, state)
             Rule()
             Setting(Icons.Outlined.Build, Gray, "显示区域", enabled = !state.outputRunning) { editingArea = true }
             Rule()
-            Setting(Icons.Outlined.CheckCircle, Blue, state.connection)
+            Setting(if (state.connected) Icons.Outlined.CheckCircle else Icons.Outlined.Share,
+                if (state.connected) Green else Gray, state.connection)
             Rule()
-            Setting(Icons.Outlined.Share, Indigo, "仪表二维码") { readingInstrumentQr = true }
+            if (!state.connected && !state.model.usesEasyConnBle && !state.model.usesThinkerRide) {
+                Text(state.model.connectionMethod + "\n" + state.model.setup,
+                    Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (!state.connected && state.model.hasInstrumentQr) {
+                Setting(Icons.Outlined.Share, Indigo, "仪表二维码", subtitle = "从图片或文本读取配网信息") { readingInstrumentQr = true }
+            }
             if (!state.connected && state.model == InstrumentModel.ZONGSHEN_RC401) {
                 var address by remember { mutableStateOf("") }
-                Text("在手机上开启个人热点，让仪表加入。若仪表未激活，请先用原厂应用激活并退出投屏。",
-                    Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
                 androidx.compose.material3.OutlinedTextField(
                     value = address, singleLine = true,
                     onValueChange = { address = it.trim().take(15) },
@@ -1224,11 +1320,24 @@ class MainActivity : ComponentActivity() {
                 Setting(Icons.Outlined.Share, Indigo, "使用本机热点连接仪表", enabled = address.isNotBlank()) {
                     service.connectRc401(address)
                 }
-            } else if (!state.connected && state.model.gatewayOnly) {
-                ManualGateway(service, state.model)
-            } else if (!state.connected && !state.connecting && !state.model.usesEasyConnBle) {
+            } else if (!state.connected && !state.connecting && state.model.supportsPeer) {
                 Rule()
-                Setting(Icons.Outlined.Search, Blue, "扫描仪表", onClick = ::scan)
+                Setting(Icons.Outlined.Refresh, Blue, "检查已有连接",
+                    subtitle = if (state.model.p2pOnly) "检查手机已加入的 P2P 组" else "同时检查已有的 P2P 组和仪表热点") {
+                    requestWifiAccess(checkOnly = true)
+                }
+                state.existingPeer?.let { peer ->
+                    if (state.model.matchesP2p(peer.name(), state.showAllP2pDevices)) {
+                        Setting(Icons.Outlined.CheckCircle, Green, "使用已连接的 P2P 设备",
+                            subtitle = peer.name() + " · " + peer.mac()) { service.reusePeer(peer) }
+                    } else {
+                        Text("检测到已有 P2P 连接，名称未匹配此档位。请核对设备，必要时显示全部设备。",
+                            Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                if (state.model.preferGateway) HotspotChoice(service, state)
+                Rule()
+                Setting(Icons.Outlined.Search, Blue, "扫描 P2P 仪表", onClick = ::scan)
                 Rule()
                 Setting(Icons.Outlined.Settings, Gray, "显示全部 P2P 设备", trailing = {
                     Switch(state.showAllP2pDevices, onCheckedChange = service::setShowAllP2pDevices)
@@ -1239,17 +1348,9 @@ class MainActivity : ComponentActivity() {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (state.model.usesManualGateway) {
-                    Rule()
-                    ManualGateway(service, state.model)
-                } else if (state.model.supportsAp) {
-                    Rule()
-                    Setting(Icons.Outlined.Share, Indigo, "使用当前 Wi-Fi 热点（AP）") {
-                        if (state.model.usesNamedAp &&
-                            checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-                            instrumentHotspotPermission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
-                        } else service.connectInstrumentAp()
-                    }
+                if (state.peers.isNotEmpty() && state.peers.none { state.model.matchesP2p(it.deviceName, state.showAllP2pDevices) }) {
+                    Text("没有匹配的设备。可开启「显示全部 P2P 设备」核对名称和地址。",
+                        Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
                 }
                 if (wifiPermissionDenied) {
                     Text("请在应用权限中允许附近 Wi-Fi 设备或精确位置，然后重新扫描。",
@@ -1266,24 +1367,40 @@ class MainActivity : ComponentActivity() {
                             service.connect(device)
                         }
                     }
+                if (state.model.supportsAp && !state.model.preferGateway) {
+                    Rule()
+                    HotspotChoice(service, state)
+                }
             }
             if (state.connected || state.connecting) {
                 Rule()
                 Setting(Icons.Outlined.Close, Red, "断开仪表", onClick = service::disconnect)
             }
         }
-        if (state.model.usesThinkerRide) ThinkerRideDashboard(service, state)
         if (state.model.usesEasyConnBle) EasyConnBleDashboard(service, state)
-        Group("投屏") {
-            Text(state.output, Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+        Group("连接测试与投屏") {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (state.model.supportsVehicleBle) InstrumentStatus(service, state, showPairing)
+                state.outputFailure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Text(when {
+                    state.testPattern -> "观察仪表上的图案是否持续变化。测试结束后点「停止测试」，再启动 CarLife。"
+                    state.outputRunning -> state.output
+                    state.testFinished -> "测试已停止。若刚才能看到动态图案，现在可回首页启动本机 CarLife。若无画面，请核对车型与连接。"
+                    !state.connected -> "先按上方步骤连接仪表。连接后可单独发送动态测试图，无需启动 CarLife。"
+                    state.carLifeRunning -> "点「投送 CarLife」恢复仪表画面。要单独测试，请先停止 CarLife。"
+                    else -> "先发送动态测试图，确认仪表图案持续变化，再停止测试并回首页启动 CarLife。"
+                }, style = MaterialTheme.typography.bodyMedium)
+            }
             Rule()
-            if (state.outputRunning) {
+            if (state.testPattern) {
+                Setting(ImageVector.vectorResource(R.drawable.ic_stop_screen), Red, "停止测试") { service.stopTest() }
+            } else if (state.outputRunning) {
                 Setting(ImageVector.vectorResource(R.drawable.ic_stop_screen), Red, "停止仪表投屏") { service.pauseOutput() }
-            } else {
-                Setting(Icons.Outlined.PlayArrow, Blue, "投送 CarLife", enabled = state.connected && state.carLifeRunning) {
-                    service.startOutput(false)
+            } else if (state.carLifeRunning) {
+                Setting(Icons.Outlined.PlayArrow, Blue, "投送 CarLife", enabled = state.connected) {
+                    service.resumeOutput(hasWifiPermission())
                 }
-                Rule()
+            } else {
                 Setting(ImageVector.vectorResource(R.drawable.ic_test_grid), Orange, "动态测试图", enabled = state.connected) { service.startOutput(true) }
             }
         }
@@ -1396,6 +1513,14 @@ class MainActivity : ComponentActivity() {
         val ble by service.vehicleBle.state.collectAsState()
         val available = !state.carLifeRunning && !state.outputRunning
         Group("九号车辆配对") {
+            Text(PAIRING_STEPS, Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+            if (!available) {
+                Setting(Icons.Outlined.Close, Red, "停止投屏以配对") {
+                    service.stopTest()
+                    service.stopCarLife()
+                }
+            }
+            Rule()
             Text(ble.status, Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium,
                 color = if (ble.pressButton) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 fontWeight = if (ble.pressButton) FontWeight.Bold else FontWeight.Normal)
@@ -1447,10 +1572,13 @@ class MainActivity : ComponentActivity() {
         return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
     }
 
-    private fun scan() {
+    private fun scan() = requestWifiAccess(checkOnly = false)
+
+    private fun requestWifiAccess(checkOnly: Boolean) {
+        inspectOnly = checkOnly
         if (hasWifiPermission()) {
             wifiPermissionDenied = false
-            projection?.scan()
+            if (checkOnly) projection?.inspectConnections() else projection?.scan()
         } else permissions.launch(
             if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.NEARBY_WIFI_DEVICES)
             else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),

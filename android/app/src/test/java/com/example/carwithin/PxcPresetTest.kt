@@ -24,7 +24,8 @@ class PxcPresetTest {
         for (model in listOf(storr, voge)) {
             assertTrue(model.supportsAp && model.usesManualGateway)
             assertTrue(model.profile!!.easyConn())
-            assertFalse(model.matchesP2p("DIRECT-other", true))
+            assertFalse(model.matchesP2p("DIRECT-other", false))
+            assertTrue(model.matchesP2p("DIRECT-other", true))
             assertFalse(model.is500rr)
         }
         assertEquals("192.168.4.1", InstrumentModel.KOVE_625X.apGateway)

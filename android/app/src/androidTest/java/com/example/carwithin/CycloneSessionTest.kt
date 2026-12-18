@@ -30,6 +30,16 @@ class CycloneSessionTest {
     @Test fun zontesDualHeartbeat() = exercise(InstrumentModel.ZONTES_368G)
     @Test fun cfmotoDualHeartbeat() = exercise(InstrumentModel.CFMOTO_500SR)
 
+    @Test fun legacyCFMOTO_450MT() {
+        repeat(2) { exercise(InstrumentModel.CFMOTO_450MT) }
+    }
+    @Test fun legacyCFMOTO_450NK() = exercise(InstrumentModel.CFMOTO_450NK)
+    @Test fun legacyCFMOTO_675NK() = exercise(InstrumentModel.CFMOTO_675NK)
+    @Test fun legacyCFMOTO_800NK_ADVANCED() = exercise(InstrumentModel.CFMOTO_800NK_ADVANCED)
+    @Test fun legacyBENELLI_552X_2024_TEST2() = exercise(InstrumentModel.BENELLI_552X_2024_TEST2)
+    @Test fun legacyBENELLI_552X_2025() = exercise(InstrumentModel.BENELLI_552X_2025)
+    @Test fun legacyBENELLI_552X_2026() = exercise(InstrumentModel.BENELLI_552X_2026)
+
     private fun exercise(model: InstrumentModel) {
         val local = InetAddress.getByName("127.0.0.1") as Inet4Address
         val profile = checkNotNull(model.profile)
@@ -51,6 +61,15 @@ class CycloneSessionTest {
             val reply = TailingProtocol.read(getInputStream(), true)
             assertEquals(0x10011, reply.command())
             assertTrue(String(reply.payload()).contains(profile.pxcPackage(context.packageName)))
+            if (profile.legacyPxc()) {
+                val identity = org.json.JSONObject(String(reply.payload()))
+                assertEquals(126, identity.getInt("versionCode"))
+                assertEquals(216, identity.getString("pubkey").length)
+                assertEquals(172, identity.getString("encryptedHUID").length)
+                val advanced = model == InstrumentModel.CFMOTO_800NK_ADVANCED
+                assertEquals(if (advanced) 128 else 0, identity.getInt("supportFunction"))
+                assertEquals(advanced, identity.optBoolean("supportScreenTouch"))
+            }
         }
         fun expect(s: Socket, id: Int) {
             assertEquals(id, TailingProtocol.read(s.getInputStream(), true).command())
@@ -83,6 +102,15 @@ class CycloneSessionTest {
                     assertEquals(expectedId, reply.id())
                     return reply.payload()
                 }
+                if (profile.legacyPxc()) {
+                    command(main, 0x10000, 0)
+                    command(main, 0x10040, 0)
+                    assertTrue(command(main, 0x10450, 0).isEmpty())
+                    assertEquals(45, command(main, 0x10600, 0).size)
+                    main.getOutputStream().write(TailingProtocol.message(0x103e0, """{"sn":"test"}"""))
+                    expect(main, 0x103e1)
+                    expect(main, 0x201c0)
+                }
                 if (profile.nwt150Pro2025()) {
                     for (code in listOf(0x103b0, 0x10430, 0x10630, 0x104a0))
                         assertTrue(command(main, code).isEmpty())
@@ -111,20 +139,40 @@ class CycloneSessionTest {
                 }
                 val video = client(10920)
                 val media = client(10921)
+                val panelHeight = when (model) {
+                    InstrumentModel.GAOKIN_STORR500 -> 638
+                    InstrumentModel.BENELLI_552X_2025 -> 480
+                    else -> profile.height()
+                }
                 val size = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN)
                     .putShort(profile.width().toShort())
-                    .putShort((if (model == InstrumentModel.GAOKIN_STORR500) 638 else profile.height()).toShort()).array()
+                    .putShort(panelHeight.toShort()).array()
                 fun mediaRequest(id: Int, body: ByteArray?) {
                     media.getOutputStream().write(TailingProtocol.auxiliary(id, 42, body))
                     val reply = TailingProtocol.readAuxiliary(media.getInputStream())
                     assertEquals(id + 1, reply.command())
-                    assertEquals(if (profile.travel23() && id == 16) 0 else 42, reply.token())
+                    assertEquals(if (profile.legacyPxc() || (profile.travel23() && id == 16)) 0 else 42, reply.token())
                 }
                 mediaRequest(16, size)
-                mediaRequest(112, null)
+                if (profile.legacyPxc() && model != InstrumentModel.CFMOTO_450MT) {
+                    video.getOutputStream().write(TailingProtocol.auxiliary(128, 456, null))
+                    val ack = TailingProtocol.readAuxiliary(video.getInputStream())
+                    assertEquals(129, ack.command())
+                    assertEquals(0, ack.token())
+                } else mediaRequest(112, null)
                 started.get(4, TimeUnit.SECONDS)
                 assertEquals(profile.width(), connection.mediaWidth())
-                assertEquals(profile.height(), connection.mediaHeight())
+                val expectedHeight = if (model == InstrumentModel.CFMOTO_800NK_ADVANCED) 704 else profile.height()
+                assertEquals(expectedHeight, connection.mediaHeight())
+                if (profile.legacyPxc()) {
+                    for (channel in listOf(video, media, video)) {
+                        val frame = byteArrayOf(0, 0, 0, 1, 0x65, 9)
+                        channel.getOutputStream().write(TailingProtocol.auxiliary(114, 42, null))
+                        connection.sendAvc(frame)
+                        assertArrayEquals(byteArrayOf(6, 0, 0, 0), TailingProtocol.exact(channel.getInputStream(), 4))
+                        assertArrayEquals(frame, TailingProtocol.exact(channel.getInputStream(), 6))
+                    }
+                }
                 if (profile.vogeSr250Gt()) {
                     val frame = byteArrayOf(0, 0, 0, 1, 0x65, 1)
                     video.getOutputStream().write(TailingProtocol.auxiliary(114, 42, null))

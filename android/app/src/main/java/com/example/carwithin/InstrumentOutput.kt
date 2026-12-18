@@ -78,21 +78,36 @@ internal enum class InstrumentModel(val title: String, val profile: StreamProfil
     QJ_XIAO_600_2024("钱江骁 600 24 款（实验）",
         StreamProfile.easyConn(800, 480, 25, 3500000, StreamProfile.Transport.QJ600RS_TCP)),
     ZXMOTO_500RR_2025("张雪 500RR 25 款（实验）", StreamProfile.zxmoto500rrProfile()),
-    ZXMOTO_500RR_2026("张雪 500RR 26 款（实验）", StreamProfile.zxmoto500rrProfile());
+    ZXMOTO_500RR_2026("张雪 500RR 26 款（实验）", StreamProfile.zxmoto500rrProfile()),
+    CFMOTO_450MT("春风 450MT MotoPlay（实验）",
+        StreamProfile.easyConn(800, 384, 30, 6000000, StreamProfile.Transport.PXC_LEGACY)),
+    CFMOTO_450NK("春风 450NK MotoPlay（实验）",
+        StreamProfile.easyConn(800, 400, 30, 6000000, StreamProfile.Transport.PXC_LEGACY)),
+    CFMOTO_675NK("春风 675NK MotoPlay（实验）",
+        StreamProfile.easyConn(800, 400, 30, 6000000, StreamProfile.Transport.PXC_LEGACY)),
+    CFMOTO_800NK_ADVANCED("春风 800NK Advanced MotoPlay（实验）",
+        StreamProfile.easyConn(720, 712, 30, 6000000, StreamProfile.Transport.PXC_NK_ADVANCED)),
+    BENELLI_552X_2024_TEST2("贝纳利 552X 24 款测试 2（实验）",
+        StreamProfile.easyConn(800, 480, 30, 6000000, StreamProfile.Transport.PXC_LEGACY)),
+    BENELLI_552X_2025("贝纳利 552X 25 款（实验）",
+        StreamProfile.easyConn(800, 368, 30, 6000000, StreamProfile.Transport.PXC_552X_25)),
+    BENELLI_552X_2026("贝纳利 552X 26 款（实验）",
+        StreamProfile.easyConn(800, 480, 30, 6000000, StreamProfile.Transport.PXC_LEGACY));
 
     val isInstrument get() = profile != null
     val isShouqu get() = this == SHOUQU_43 || this == SHOUQU_FIVE || this == SHOUQU_FIVE_JPEG || this == SHOUQU_62
-    val usesNamedAp get() = isShouqu || this == ZXMOTO_820R || name.startsWith("CFMOTO_") || name.startsWith("HONDA_") || this == ZONGSHEN_RT150E || this == ZONGSHEN_RT250
+    val usesNamedAp get() = profile?.isZeeho() == true || isShouqu || this == ZXMOTO_820R || (name.startsWith("CFMOTO_") && !preferGateway) || name.startsWith("HONDA_") || this == ZONGSHEN_RT150E || this == ZONGSHEN_RT250
     val usesThinkerRide get() = profile?.transport() == StreamProfile.Transport.THINKERRIDE_TCP
     val usesEasyConnBle get() = profile?.easyConnBle() == true
     val is500rr get() = profile?.zxmoto500rr() == true
-    val gatewayOnly get() = is500rr || this == GAOKIN_STORR500 || this == VOGE_DS625X_2026
-    val usesManualGateway get() = gatewayOnly || this == HAOJUE_UFR150_VVL ||
+    val preferGateway get() = profile?.legacyPxc() == true || is500rr || this == GAOKIN_STORR500 || this == VOGE_DS625X_2026
+    val usesManualGateway get() = preferGateway || this == HAOJUE_UFR150_VVL ||
         this == QJ_SAI_600_RS || this == KOVE_800X_TRAVEL_2023
-    val supportsAp get() = usesManualGateway || apGateway != null || usesNamedAp || usesThinkerRide
+    val supportsAp get() = supportsPeer && !p2pOnly
     val apGateway get() = when (this) {
         HONDA_NWF150 -> "192.168.0.1"
         VOGE_DS625X_2026 -> "192.168.13.1"
+        BENELLI_552X_2024_TEST2, BENELLI_552X_2025, BENELLI_552X_2026 -> "192.168.0.1"
         else -> defaultGateway
     }
     private val defaultGateway get() = when (profile?.transport()) {
@@ -124,6 +139,8 @@ internal enum class InstrumentModel(val title: String, val profile: StreamProfil
         HONDA_NWZ150 -> name?.matches(Regex("(?i)(?:DIRECT-go-)?NWZ150-[A-Za-z0-9]{6}")) == true
         VOGE_SR250GT -> name?.matches(Regex("(?i)(?:DIRECT-)?VOGE-[0-9A-F]{4}")) == true
         QJ_XIAO_600_2024 -> name?.matches(Regex("(?i)(?:DIRECT-)?qj-5G-[0-9a-f]{4}")) == true
+        CFMOTO_450MT, CFMOTO_450NK, CFMOTO_675NK, CFMOTO_800NK_ADVANCED,
+        BENELLI_552X_2024_TEST2, BENELLI_552X_2025, BENELLI_552X_2026,
         GAOKIN_STORR500, VOGE_DS625X_2026, ZONGSHEN_RC401, ZXMOTO_500RR_2025, ZXMOTO_500RR_2026 -> false
         ZONGSHEN_RT250 -> name?.matches(Regex("(?i)(?:DIRECT-)?(?:ZS|CYCLONE|RT250)[-_].+")) == true
         ZONGSHEN_RT150E -> name?.startsWith("ZS_", ignoreCase = true) == true
@@ -137,7 +154,7 @@ internal enum class InstrumentModel(val title: String, val profile: StreamProfil
     }
 
     fun matchesP2p(name: String?, showAll: Boolean): Boolean =
-        isInstrument && !gatewayOnly && this != ZONGSHEN_RC401 && !name.isNullOrBlank() && (showAll || matches(name))
+        supportsPeer && !name.isNullOrBlank() && (showAll || matches(name))
 }
 
 /** The decoder owns its input bitmap. Copy once only for an active instrument output. */

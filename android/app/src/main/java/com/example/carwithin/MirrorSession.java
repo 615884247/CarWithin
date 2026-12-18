@@ -508,6 +508,7 @@ public final class MirrorSession {
                         long delay = heartbeat.receive(id, SystemClock.elapsedRealtime());
                         if (delay >= 0) {
                             replies++;
+                            listener.acknowledged(SystemClock.elapsedRealtime());
                             if (replies == 1) listener.log("九号 4.3 寸收到有效 RTCP 回应 #" + id + "，往返 " + delay + "ms");
                         }
                     }
