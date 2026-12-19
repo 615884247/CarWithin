@@ -227,16 +227,21 @@ final class ThinkerRideBLE {
         let header = KoveProtocol.videoSizeHeader(width: profile.width, height: profile.height)
         try expect(header.count == 69 && header.suffix(4) == Data([0x02, 0x58, 0x04, 0x00]),
                    "Kove 24 keeps the 600x1024 transport header")
-        try expect(profile.viewportWidth == 600 && profile.viewportHeight == 800 && profile.fps == 30,
-                   "Kove 24 requests the visible 3:4 CarPlay canvas")
+        try expect(profile.viewportWidth == 600 && profile.viewportHeight == 784 && profile.fps == 30,
+                   "Kove 24 requests a 600x784 canvas with space below the dock")
         let native = profile.contentLayout(sourceWidth: profile.viewportWidth, sourceHeight: profile.viewportHeight)
-        try expect(native == KoveFrameLayout(scale: 1, x: 0, y: 112, width: 600, height: 800),
-                   "Kove 24 maps the full canvas one-to-one into the center of the stream")
+        try expect(native == KoveFrameLayout(scale: 1, x: 0, y: 128, width: 600, height: 784),
+                   "Kove 24 keeps the full canvas at its native scale")
+        try expect(profile.viewportTop == 112 && native.y + native.height == Double(profile.height - profile.viewportTop),
+                   "Kove 24 keeps the top corners aligned and raises the bottom edge by 16 pixels")
+        let previous = profile.contentLayout(sourceWidth: 600, sourceHeight: 800)
+        try expect(previous == KoveFrameLayout(scale: 0.98, x: 6, y: 128, width: 588, height: 784),
+                   "Kove 24 fits the previous 600x800 canvas without clipping")
         let tall = profile.contentLayout(sourceWidth: 600, sourceHeight: 1024)
-        try expect(tall == KoveFrameLayout(scale: 0.78125, x: 65.625, y: 112, width: 468.75, height: 800),
+        try expect(tall == KoveFrameLayout(scale: 0.765625, x: 70.3125, y: 128, width: 459.375, height: 784),
                    "Kove 24 fits tall input without clipping the dock")
         let wide = profile.contentLayout(sourceWidth: 1280, sourceHeight: 720)
-        try expect(wide == KoveFrameLayout(scale: 0.46875, x: 0, y: 343.25, width: 600, height: 337.5),
+        try expect(wide == KoveFrameLayout(scale: 0.46875, x: 0, y: 351.25, width: 600, height: 337.5),
                    "Kove 24 centers landscape input without stretching")
     }
 

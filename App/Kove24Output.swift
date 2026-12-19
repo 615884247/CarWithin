@@ -331,14 +331,33 @@ final class KoveOutput {
             let scaled = source.transformed(by: CGAffineTransform(scaleX: CGFloat(layout.scale), y: CGFloat(layout.scale)))
             let positioned = scaled.transformed(by: CGAffineTransform(translationX: CGFloat(layout.x), y: CGFloat(layout.y)))
             let bounds = CGRect(x: 0, y: 0, width: width, height: height)
-            // Extend edge pixels only outside the visible viewport. Unexpected aspect
-            // ratios are fitted inside the viewport without stretching or cropping.
-            let viewport = CGRect(x: (width - profile.viewportWidth) / 2,
-                                  y: (height - profile.viewportHeight) / 2,
-                                  width: profile.viewportWidth, height: profile.viewportHeight)
-            let fitted = positioned.composited(over: CIImage(color: .black)).cropped(to: viewport)
-            compositor.render(fitted.clampedToExtent().cropped(to: bounds),
+            // Some TFTs show rows just outside the nominal viewport. Never replicate
+            // map pixels into those rows. Keep the dock and the original 1:1 geometry.
+            let background = CIImage(color: .black).cropped(to: bounds)
+            compositor.render(positioned.composited(over: background),
                               to: buffer, bounds: bounds, colorSpace: CGColorSpaceCreateDeviceRGB())
+
+            // BGRA starts at the top. Round only the two upper corners of the viewport.
+            guard CVPixelBufferLockBaseAddress(buffer, []) == kCVReturnSuccess else {
+                throw ConfigurationError("凯越 800X 画面缓冲区锁定失败")
+            }
+            defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+            guard let base = CVPixelBufferGetBaseAddress(buffer) else {
+                throw ConfigurationError("凯越 800X 画面缓冲区不可用")
+            }
+            let top = profile.viewportTop
+            let left = (width - profile.viewportWidth) / 2
+            let stride = CVPixelBufferGetBytesPerRow(buffer)
+            let radius = 28
+            for y in 0..<radius {
+                let dy = Double(radius - y) - 0.5
+                let inset = Int((Double(radius) - sqrt(Double(radius * radius) - dy * dy)).rounded())
+                let row = base.advanced(by: (top + y) * stride).assumingMemoryBound(to: UInt32.self)
+                for x in 0..<inset {
+                    row[left + x] = 0xff000000
+                    row[left + profile.viewportWidth - 1 - x] = 0xff000000
+                }
+            }
             return buffer
         }
 

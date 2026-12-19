@@ -14,12 +14,15 @@ struct Kove800XProfile: Equatable, Sendable {
     static let travel24 = Kove800XProfile()
     static let largeIconWidthMM = 125
 
-    // The receiver takes 600x1024 H.264 and shows the central 3:4 viewport.
-    // Negotiate CarPlay at viewport size to avoid shrinking or cutting its UI.
+    // The TFT accepts 600x1024 H.264. Keep the top of its 600x800 window
+    // fixed and let CarPlay lay out the dock above the clipped bottom edge.
     let width = 600
     let height = 1024
     let viewportWidth = 600
-    let viewportHeight = 800
+    private let windowHeight = 800
+    private let dockClearance = 16
+    var viewportTop: Int { (height - windowHeight) / 2 }
+    var viewportHeight: Int { windowHeight - dockClearance }
     let fps = 30
     let bitrate = 600 * 1024 * 3
 
@@ -33,7 +36,7 @@ struct Kove800XProfile: Equatable, Sendable {
         let contentHeight = Double(sourceHeight) * scale
         return KoveFrameLayout(scale: scale,
                                x: (Double(width) - contentWidth) / 2,
-                               y: (Double(height) - contentHeight) / 2,
+                               y: Double(height - viewportTop - viewportHeight) + (Double(viewportHeight) - contentHeight) / 2,
                                width: contentWidth, height: contentHeight)
     }
 }
