@@ -3100,6 +3100,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             if !waitingForNetwork { modeChanged() }
             return
         }
+        if outputMode == .kove800XTravel24 {
+            receiver.requestKeyFrame(reason: "凯越 800X 返回前台刷新")
+        }
         // Light/dark changes were ignored while off screen; send the current state once.
         DispatchQueue.main.async { [weak self] in self?.applyAppearance() }
     }
@@ -3114,6 +3117,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         // before deciding the session cannot survive in the background.
         if keepAliveSwitch.isOn, !keepAlive.isRunning, keepAlive.start() { log(CWL("后台保持在进入后台时重试成功")) }
         if canRunInBackground {
+            if outputMode == .kove800XTravel24 {
+                receiver.kove24EnteringBackground()
+                // Release only the unused local preview. A visible or pending PiP
+                // session and the separate instrument feed must continue.
+                if !pictureInPicture.canKeepSessionInBackground && pictureInPictureTiming.selectedSegmentIndex == 0 {
+                    receiver.setLocalVideoEnabled(false)
+                    skippedLocalVideo = true
+                    videoSurface.suspendForExternalOutput()
+                }
+            }
             log(keepAlive.isRunning ? CWL("App 已进入后台，CarPlay 继续运行") : CWL("App 已进入后台，由画中画保持运行"))
         } else {
             log(CWL("App 已进入后台且没有画中画或后台保持，iOS 会挂起 App，已停止 CarPlay"))

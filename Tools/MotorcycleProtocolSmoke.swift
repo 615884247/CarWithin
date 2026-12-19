@@ -146,6 +146,7 @@ final class ThinkerRideBLE {
         let hex = package.utf8.map { String(format: "%02x", $0) }.joined()
         try expect(EasyConnDiscovery.vogeTXTValue(Data(hex.utf8)) == package
                    && EasyConnDiscovery.vogeTXTValue(Data("10930".utf8)) == "10930", "250RR mDNS TXT values")
+        try kove24BLEHandshake()
         try kove24Viewport()
         try expect(MotorcycleProfile.kove625X.transport == .yunmo && MotorcycleProfile.kove450Rally.transport == .thinkerRide, "KOVE transports isolated")
         try expect(MotorcycleProfile.kove625X.menuTitle == MotorcycleProfile.kove625X.title, "verified 625X menu title")
@@ -214,6 +215,13 @@ final class ThinkerRideBLE {
         try thinkerFlow()
         print("PASS motorcycle: Erya/Yunmo wire fixtures, bounds, JPEG, BLE framing, TCP negotiation, ACK backpressure, cancellation")
     }
+    static func kove24BLEHandshake() throws {
+        let initial = KoveProtocol.initialBLEMessages(time: "2026-01-01 00:00:00")
+        let stop = KoveProtocol.mirrorMessages(active: false)
+        try expect(stop.count == 2 && Set(initial).isDisjoint(with: stop),
+                   "Kove 24 BLE discovery must not stop an active Wi-Fi stream")
+    }
+
     static func kove24Viewport() throws {
         let profile = Kove800XProfile.travel24
         let header = KoveProtocol.videoSizeHeader(width: profile.width, height: profile.height)

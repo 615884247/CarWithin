@@ -129,15 +129,15 @@ enum KoveProtocol {
         return frames
     }
 
+    // Reconnecting BLE can occur mid-stream. Never include the type 23/21
+    // mirror-off pair in discovery. Those commands belong only to explicit stop.
     static func initialBLEMessages(time: String) -> [String] {
         [
             "{\"msg_id\":27,\"func\":\"PAIR\",\"act\":\"get_pairinfo\"}",
             "{\"msg_id\":13}",
             "{\"msg_id\":25,\"msg_type\":18,\"msg_source\":2,\"language\":2}",
             "{\"msg_id\":11,\"time\":\"\(time)\",\"tag\":-1}",
-            "{\"msg_id\":10,\"item\":2}",
-            "{\"msg_id\":25,\"msg_type\":23,\"msg_source\":2,\"status\":0}",
-            "{\"msg_id\":25,\"msg_type\":21,\"msg_source\":2,\"status\":0}"
+            "{\"msg_id\":10,\"item\":2}"
         ]
     }
 

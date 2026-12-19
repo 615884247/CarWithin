@@ -15,6 +15,10 @@ final class NativeReceiver {
     private let maximumLocalInFlight = 12
     private var localVideoEnabled = true
 
+    func kove24EnteringBackground() {
+        queue.async { [weak self] in self?.kove24.enteringBackground() }
+    }
+
     func setLocalVideoEnabled(_ enabled: Bool) {
         queue.async { [weak self] in
             self?.localVideoEnabled = enabled
