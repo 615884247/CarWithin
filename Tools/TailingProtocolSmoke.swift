@@ -378,6 +378,7 @@ struct TailingTests {
         try ns150gx25Session(identity: stableIdentity)
         print("Testing NWT150 Pro")
         try nwt150Pro2025Session(identity: stableIdentity)
+        try nwt150Pro2025Session(identity: stableIdentity, touch: true)
         try nwt150Pro2025EarlyReverseConnectSession(identity: stableIdentity)
         try cfmoto800MTXSession(identity: stableIdentity)
         for variant in [PxcConnection.Variant.qj600RS, .standardHeartbeat, .ufr150vvl, .ns125la] {

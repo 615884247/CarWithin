@@ -54,6 +54,16 @@ final class InstrumentTouchTests: XCTestCase {
         XCTAssertTrue(decoder.heldPoints.isEmpty)
     }
 
+    func testLimitsContactsAndDropsStaleEvents() {
+        var decoder = InstrumentTouchDecoder(canvasWidth: 1024, canvasHeight: 600)
+        for id in 1...10 { decoder.consume(frame(action: 2, x: 512, y: 300, pointer: UInt16(id))) }
+        XCTAssertEqual(decoder.heldPoints.map(\.id), [1, 2])
+        decoder.reset()
+        XCTAssertTrue(decoder.consume(frame(action: 3, x: 1, y: 1, pointer: 2)).isEmpty)
+        XCTAssertTrue(decoder.consume(frame(action: 1, x: 0, y: 0, pointer: 1)).isEmpty)
+        XCTAssertTrue(decoder.heldPoints.isEmpty)
+    }
+
     func testUnknownActionIgnored() {
         var decoder = InstrumentTouchDecoder(canvasWidth: 800, canvasHeight: 400)
         XCTAssertTrue(decoder.consume(frame(action: 77, x: 1, y: 1)).isEmpty)

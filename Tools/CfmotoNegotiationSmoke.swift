@@ -316,7 +316,7 @@ func ns150gx25Session(identity: TailingIdentity) throws {
     print("PASS: NS150GX (2025) PXC handshake, 0x103b0 redaction, 9B 800x350 reply and pull-paced H.264")
 }
 
-func nwt150Pro2025Session(identity: TailingIdentity) throws {
+func nwt150Pro2025Session(identity: TailingIdentity, touch: Bool = false) throws {
     let address = "127.0.0.1"
     let probe = try TailingSocket.listening(localIP: address, port: 10930)
     defer { probe.close() }
@@ -327,7 +327,9 @@ func nwt150Pro2025Session(identity: TailingIdentity) throws {
                                    dashboard: "五羊本田 NWT150 Pro（2025 款）",
                                    identityProvider: { identity }, discoversEasyConn: false,
                                    variant: .nwt150Pro2025, acknowledgesChannelAuth: true,
-                                   log: { line in capturedLogs.set(capturedLogs.get() + [line]) })
+                                   instrumentTouchEnabled: touch, log: { line in capturedLogs.set(capturedLogs.get() + [line]) })
+    let snapshots = NS150GXBox<[[InstrumentTouchPoint]]>([])
+    connection.onTouch = { snapshots.set(snapshots.get() + [$0]) }
     defer { connection.close() }
     let started = DispatchSemaphore(value: 0)
     let startError = NS150GXBox<Error?>(nil)
@@ -364,6 +366,8 @@ func nwt150Pro2025Session(identity: TailingIdentity) throws {
         "HUName": "NWT150-000000", "HUID": "CRCP-SIMULATED-NWT150", "channel": "66660766", "flavor": 65573
     ]))
     try ns150gxExpect(infoAck.command == 0x10011 && infoAck.identifier == 2, "NWT150 Pro clientInfo reply")
+    let advertised = try TailingProtocol.object(infoAck.payload)["supportScreenTouch"] as? Bool
+    try ns150gxExpect(advertised == (touch ? true : nil), "only advertise touch if requested")
     let speedAck = try control(main, 0x10690, identifier: 3, try TailingProtocol.json(["usbSpeed": 0, "wifiSpeed": 0]))
     try ns150gxExpect(speedAck.command == 0x10691 && speedAck.identifier == 3, "NWT150 Pro querySpeed ack")
 
@@ -416,6 +420,18 @@ func nwt150Pro2025Session(identity: TailingIdentity) throws {
     if let error = startError.get() { throw error }
     try ns150gxExpect(connection.mediaSize == .init(width: 1024, height: 608, fps: 30), "NWT150 Pro negotiated 1024x608@30")
 
+    // A subsequent version reply proves all preceding events on this socket were consumed.
+    for (action, pointer) in [(2, 7), (2, 9), (1, 7)] {
+        try aux.write(TailingProtocol.auxiliary(32, token: 70, payload:
+            Data([UInt8(action), 0, 0, 2, 48, 1, UInt8(pointer), 0]) + Data(count: 10)))
+    }
+    let barrier = try media(aux, 48, token: 71)
+    try ns150gxExpect(barrier.command == 49 && barrier.token == 71, "touch must not send a reply")
+    let received = snapshots.get()
+    try ns150gxExpect(received.map { $0.map(\.id) } == (touch ? [[7], [7, 9], [9]] : []), "touch snapshot order")
+    if touch {
+        try ns150gxExpect(received.first?.first?.x == 0.5 && received.first?.first?.y == 0.5, "negotiated canvas")
+    }
     let sample = Data([0, 0, 0, 1, 0x27, 0x42, 0x00, 0x1f, 0, 0, 0, 1, 0x25, 0x88])
     try video.write(TailingProtocol.auxiliary(114, token: 100))
     try connection.waitForH264Request()
@@ -443,6 +459,7 @@ func nwt150Pro2025Session(identity: TailingIdentity) throws {
     }
     try ns150gxExpect(detectedClose, "NWT150 Pro clean FIN on active video triggers immediate disconnect")
     connection.close()
+    if touch { try ns150gxExpect(snapshots.get().last?.isEmpty == true, "disconnect must release touches") }
     for port: UInt16 in [10920, 10921, 10922] {
         let rebound = try TailingSocket.listening(localIP: address, port: port)
         rebound.close()

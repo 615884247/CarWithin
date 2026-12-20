@@ -50,8 +50,8 @@ public struct InstrumentTouchDecoder {
 
     /// 解析 cmdType 32 的 body；body 短于 8 字节视为无效。
     public static func decodeAction(_ body: Data) -> (action: Action, x: Int, y: Int, pointerId: Int)? {
-        let b = [UInt8](body)
-        guard b.count >= 8 else { return nil }
+        guard body.count >= 8 else { return nil }
+        let b = Array(body.prefix(8))
         func u16(_ i: Int) -> Int { Int(b[i]) | (Int(b[i + 1]) << 8) }
         let raw = UInt16(u16(0))
         let action: Action
@@ -73,11 +73,13 @@ public struct InstrumentTouchDecoder {
         let y = min(max(Double(frame.y) / Double(canvasHeight), 0), 1)
         switch frame.action {
         case .down, .move:
+            // CarPlay exposes two contact slots. Ignore orphan moves from retired connections.
+            if held[frame.pointerId] == nil && (frame.action == .move || held.count >= 2) { return [] }
             held[frame.pointerId] = Held(x: x, y: y)
             return [InstrumentTouchPoint(id: frame.pointerId, x: x, y: y, down: true)]
         case .up:
-            let last = held.removeValue(forKey: frame.pointerId)
-            return [InstrumentTouchPoint(id: frame.pointerId, x: last?.x ?? x, y: last?.y ?? y, down: false)]
+            guard let last = held.removeValue(forKey: frame.pointerId) else { return [] }
+            return [InstrumentTouchPoint(id: frame.pointerId, x: last.x, y: last.y, down: false)]
         case .unknown:
             return []
         }

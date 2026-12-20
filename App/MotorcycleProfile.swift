@@ -195,7 +195,7 @@ enum MotorcycleProfile: String, CaseIterable {
             return CWL("停车后打开仪表手机互联页面，让 iPhone 加入 NWG150- 开头的仪表 Wi-Fi，结束五羊本田 App 的投屏后，在这里启动 CarPlay。源画面为 1024×600，持续出画和延迟仍待实车复测。")
         }
         if self == .wuyangNWZ150 {
-            return CWL("停车后打开仪表手机互联页面，让 iPhone 加入仪表 Wi-Fi，结束五羊本田 App 的投屏后，在这里启动 CarPlay。此档沿用 NWG150 的 EasyConn/PXC 配置，初始画布 1024×600，实际尺寸由仪表协商。NWZ150 采用 Wi LINK 2.0 域控架构，已完成实车验证。")
+            return CWL("停车后打开仪表手机互联页面，让 iPhone 加入仪表 Wi-Fi，结束五羊本田 App 的投屏后，在这里启动 CarPlay。此档沿用 NWG150 的 EasyConn/PXC 配置，初始画布 1024×600，实际尺寸由仪表协商。不同年款的仪表兼容性仍待验证。")
         }
         if self == .ufr150vvl {
             return CWL("加入仪表 Wi-Fi，打开仪表互联页面，再启动 CarPlay。")

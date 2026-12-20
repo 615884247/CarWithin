@@ -810,10 +810,11 @@ final class PxcConnection: @unchecked Sendable {
     // MARK: - 媒体面
 
     /// 把一帧 cmdType 32 触控 body 解码成归一化触点；同步到 condition 保护的可变解码器。
-    private func consumeTouch(_ body: Data) -> [InstrumentTouchPoint]? {
+    private func consumeTouch(_ body: Data) {
         condition.lock(); defer { condition.unlock() }
-        let points = touchDecoder.consume(body)
-        return points.isEmpty ? nil : points
+        guard configured, mediaStarted, !closed, failure == nil, !touchDecoder.consume(body).isEmpty else { return }
+        // Queue in wire order, including resets on reconfiguration or disconnect.
+        onTouch?(touchDecoder.heldPoints)
     }
 
     private func media(_ socket: TailingSocket, port: UInt16, _ request: TailingProtocol.Auxiliary) throws {
@@ -821,8 +822,7 @@ final class PxcConnection: @unchecked Sendable {
         case Command.touch:
             // 仪表触屏回传：cmdType 32，从不回应。未开启时忽略。
             guard instrumentTouchEnabled else { return }
-            guard let points = consumeTouch(request.payload) else { return }
-            onTouch?(points)
+            consumeTouch(request.payload)
         case Command.configCapture:
             let body = request.payload
             log("\(dashboard) 媒体配置 command=16，长度=\(body.count)，原始字节=\(body.prefix(64).map { String(format: "%02x", $0) }.joined())")
@@ -853,6 +853,7 @@ final class PxcConnection: @unchecked Sendable {
             }
             condition.lock()
             negotiated = MediaSize(width: alignedWidth, height: alignedHeight, fps: fps > 0 ? fps : 30)
+            if !touchDecoder.heldPoints.isEmpty { onTouch?([]) }
             touchDecoder = InstrumentTouchDecoder(canvasWidth: alignedWidth, canvasHeight: alignedHeight)
             configured = true
             condition.broadcast()
@@ -1113,6 +1114,8 @@ final class PxcConnection: @unchecked Sendable {
         while releasingSockets { condition.wait() }
         if closed { condition.unlock(); return }
         closed = true
+        if !touchDecoder.heldPoints.isEmpty { onTouch?([]) }
+        touchDecoder.reset()
         releasingSockets = true
         p2cChannel = nil
         vogeControlSocket = nil
