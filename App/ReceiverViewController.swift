@@ -102,10 +102,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let codecControl = ChoiceMenu(items: [CWL("自动"), "H.264", "H.265"])
     /// 0 = follow the head unit's screen, 1 = the fixed resolution.
     private let sizeModeControl = ChoiceMenu(items: [CWL("跟随车机"), CWL("固定尺寸")])
+    private let koveIconSizeControl = ChoiceMenu(items: ReceiverConfiguration.iconSizes.map { "\($0.title)（\($0.widthMM) mm）" })
     private let iconSizeControl = ChoiceMenu(items: ReceiverConfiguration.iconSizes.map { "\($0.title)（\($0.widthMM) mm）" })
     private let autoRestartSwitch = UISwitch()
     private let performanceControl = ChoiceMenu(items: BrowserPerformance.allCases.map(\.title))
     private let showTouchesSwitch = UISwitch()
+    private let instrumentTouchSwitch = UISwitch()
     private let carButtonSwitch = UISwitch()
     private static let customVehicleIconKey = "customVehicleButtonPNG"
     private var customVehicleIcon: Data? { UserDefaults.standard.data(forKey: Self.customVehicleIconKey) }
@@ -233,6 +235,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let connectionAutoStartSwitch = UISwitch()
     private var instrumentAutoStartTimer: Timer?
     private var instrumentAutoStartProbing = false
+    private let suggestInstrumentSwitch = UISwitch()
+    private var instrumentScan: ZeehoDiscovery?
+    private var instrumentNetwork = UUID()
+    private var suggestedNetwork: String?
+    private weak var instrumentPrompt: UIAlertController?
     private var instrumentAutoStartSuppressed: String?
     private var instrumentAutoStartGeneration = UUID()
 
@@ -391,11 +398,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         case nwt150Pro2025 = 63
         case cfmoto450MT = 64, cfmoto450NK = 65, cfmoto675NK = 66, cfmoto800NKAdvanced = 67
         case wuyangNWF150 = 68, storr500 = 69, vogeDS625X = 70
-        case nwt150Compatible = 71
+        case nwt150Compatible = 71, wuyangNWZ150 = 72
         case carLinkDirect = 201
         case declaredProtocol = 202
         // Display order is independent of the persisted raw values above.
-        static let menuOrder: [Self] = [.browser, .carLife, .carLinkDirect, .airPlay, .ninebot43, .ninebot, .ninebotSeven, .tailing, .tailingSeven, .zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto450MT, .cfmoto450NK, .cfmoto675NK, .cfmoto800NKAdvanced, .cfmoto675SRR, .shouqu, .shouqu5, .shouqu5JPEG, .shouqu62, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .nwt150Compatible, .wuyangNWF150, .storr500, .zongshenRT150E, .ufr150vvl, .zxmoto820r, .zxmoto25, .zxmoto26, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK, .vogeDS625X, .vogeDS800X, .zontes150D, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .moriniXCape1200, .kove450Rally, .kove800X, .kove650, .qjSaisai450, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard]
+        static let menuOrder: [Self] = [.browser, .carLife, .carLinkDirect, .airPlay, .ninebot43, .ninebot, .ninebotSeven, .tailing, .tailingSeven, .zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto450MT, .cfmoto450NK, .cfmoto675NK, .cfmoto800NKAdvanced, .cfmoto675SRR, .shouqu, .shouqu5, .shouqu5JPEG, .shouqu62, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .wuyangNWZ150, .nwt150Pro2025, .nwt150Compatible, .wuyangNWF150, .storr500, .zongshenRT150E, .ufr150vvl, .zxmoto820r, .zxmoto25, .zxmoto26, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK, .vogeDS625X, .vogeDS800X, .zontes150D, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .moriniXCape1200, .kove450Rally, .kove800X, .kove650, .qjSaisai450, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard]
         var menuIndex: Int { Self.menuOrder.firstIndex(of: self)! }
         var isZXMoto: Bool { self == .zxmoto25 || self == .zxmoto26 }
         var zxmotoPresetAddress: String? {
@@ -493,6 +500,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             case .sundiroNS125LA: return .sundiroNS125LA
             case .ns150gx25: return .ns150gx25
             case .wuyangNWG150, .nwt150Compatible: return .wuyangNWG150
+            case .wuyangNWZ150: return .wuyangNWZ150
             case .nwt150Pro2025: return .nwt150Pro2025
             case .zongshenRT150E: return .zongshenRT150E
             case .kove650: return .kove650
@@ -1399,7 +1407,12 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         }
         #endif
         wifiPathMonitor.pathUpdateHandler = { [weak self] _ in
-            DispatchQueue.main.async { self?.refreshNetworkAddresses() }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.invalidateInstrumentScan()
+                self.refreshNetworkAddresses()
+                self.scheduleInstrumentSuggestion()
+            }
         }
         wifiPathMonitor.start(queue: DispatchQueue(label: "CarWithin.wifiPath"))
         loadIdentity()
@@ -1464,6 +1477,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             return true
         } catch { passwordStatus.text = CWL("保存 Wi-Fi 预设失败：{1}", [String(describing: error.localizedDescription)]); return false }
     }
+    @objc private func koveIconChanged() {
+        guard !running else { return }
+        UserDefaults.standard.set(koveIconWidth, forKey: "kove24.iconWidthMM")
+        updateVideoAspect()
+        reloadVisibleSettings()
+    }
+    private var koveIconWidth: Int {
+        let sizes = ReceiverConfiguration.iconSizes
+        let index = koveIconSizeControl.selectedSegmentIndex
+        return sizes.indices.contains(index) ? sizes[index].widthMM : Kove800XProfile.largeIconWidthMM
+    }
     @objc private func displaySettingChanged() {
         guard !running else { return }
         saveDisplaySettings()
@@ -1481,6 +1505,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         defaults.set(selectedPerformance.rawValue, forKey: "browserPerformance")
         defaults.set(autoRestartSwitch.isOn, forKey: "autoRestart")
         defaults.set(showTouchesSwitch.isOn, forKey: "showTouches")
+        defaults.set(instrumentTouchSwitch.isOn, forKey: "instrumentTouch")
         defaults.set(carButtonSwitch.isOn, forKey: "carButton")
     }
     private var selectedPerformance: BrowserPerformance { BrowserPerformance.allCases[max(0, performanceControl.selectedSegmentIndex)] }
@@ -1510,6 +1535,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         if outputMode.isZXMoto {
             let icon = ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM
             return DisplayPlan(width: 800, height: 400, fps: 30, codec: .h264, iconWidthMM: icon)
+        }
+        if outputMode == .kove800XTravel24 {
+            let preset = Kove800XProfile.travel24
+            return DisplayPlan(width: preset.viewportWidth, height: preset.viewportHeight,
+                               fps: preset.fps, codec: .h264, iconWidthMM: koveIconWidth)
         }
         if let profile = outputMode.motorcycleProfile {
             let icon = ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM
@@ -1884,6 +1914,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         config.viewArea = DisplayViewArea.load(output: outputMode.rawValue, instrument: motoplaySettingsKey)
         config.browserPerformance = selectedPerformance
         config.showTouches = showTouchesSwitch.isOn
+        config.instrumentTouchEnabled = supportsInstrumentTouch && instrumentTouchSwitch.isOn && !browserMapSwitch.isOn
         if carButtonSwitch.isOn {
             config.oemIconPNG = customVehicleIcon ?? Self.carButtonIcon
             config.oemIconLabel = String((nameField.text ?? "").prefix(12)).isEmpty ? "CarWithin" : String((nameField.text ?? "").prefix(12))
@@ -2311,6 +2342,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
 
     @objc private func toggleReceiver() {
+        invalidateInstrumentScan()
         if running || waitingForNetwork { stop(); return }
         stopVogeTestPattern()
         let startupAt = ProcessInfo.processInfo.systemUptime
@@ -2792,7 +2824,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         if !outputMode.cfmoto, ReceiverConfiguration.wifiIPv4Address() == nil {
             instrumentAutoStartSuppressed = nil
         }
-        guard instrumentAutoStartSwitch.isOn, !instrumentAutoStartProbing, !running, !waitingForNetwork,
+        guard instrumentAutoStartSwitch.isOn, instrumentScan == nil, !instrumentAutoStartProbing, !running, !waitingForNetwork,
               modeControl.selectedSegmentIndex == 1, identity != nil,
               UIApplication.shared.applicationState == .active, presentedViewController == nil,
               let endpoint = instrumentAutoStartEndpoint(), endpoint.key != instrumentAutoStartSuppressed else { return }
@@ -2880,12 +2912,13 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         aspectRatioControl.isEnabled = value
         frameRateControl.isEnabled = value
         codecControl.isEnabled = value
-        [sizeModeControl, iconSizeControl, performanceControl].forEach { $0.isEnabled = value }
-        [autoRestartSwitch, showTouchesSwitch, carButtonSwitch].forEach { $0.isEnabled = value }
+        [sizeModeControl, iconSizeControl, koveIconSizeControl, performanceControl].forEach { $0.isEnabled = value }
+        [autoRestartSwitch, showTouchesSwitch, instrumentTouchSwitch, carButtonSwitch].forEach { $0.isEnabled = value }
         driveControl.isEnabled = value
         bluetoothSetupSwitch.isEnabled = value
         transportProbeButton.isEnabled = value
         headUnitOutput.isEnabled = value
+        suggestInstrumentSwitch.isEnabled = value
         vogeTestPatternButton.isEnabled = value
         zeehoAddressField.isEnabled = value
         zeehoSEPlusAddressField.isEnabled = value
@@ -2930,6 +2963,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         pictureInPicture.awaitAutomaticStart()
     }
     @objc private func becameActive() {
+        scheduleInstrumentSuggestion()
         refreshNetworkAddresses()
         refreshProjectionActivity()
         runPendingProjectionCommand()
@@ -3101,16 +3135,21 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         skippedLocalVideo = false
     }
     @objc private func foregrounded() {
+        receiver.monitorBackgroundVideo(false)
         ensureInstrumentAutoStartTimer()
         refreshNetworkAddresses()
         guard running else {
             if !waitingForNetwork { modeChanged() }
             return
         }
+        if outputMode == .kove800XTravel24 {
+            receiver.requestKeyFrame(reason: "凯越 800X 返回前台刷新")
+        }
         // Light/dark changes were ignored while off screen; send the current state once.
         DispatchQueue.main.async { [weak self] in self?.applyAppearance() }
     }
     @objc private func backgrounded() {
+        invalidateInstrumentScan()
         stopVogeTestPattern()
         instrumentAutoStartGeneration = UUID()
         instrumentAutoStartTimer?.invalidate(); instrumentAutoStartTimer = nil
@@ -3128,6 +3167,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             }
         }
         if canRunInBackground {
+            if outputMode == .kove800XTravel24 {
+                receiver.kove24EnteringBackground()
+                // Release only the unused local preview. A visible or pending PiP
+                // session and the separate instrument feed must continue.
+                if !pictureInPicture.canKeepSessionInBackground && pictureInPictureTiming.selectedSegmentIndex == 0 {
+                    receiver.setLocalVideoEnabled(false)
+                    skippedLocalVideo = true
+                    videoSurface.suspendForExternalOutput()
+                }
+            }
+            receiver.monitorBackgroundVideo(true)
             if keepAlive.isPlaying { log(CWL("App 已进入后台，CarPlay 继续运行")) }
             else if pictureInPicture.canKeepSessionInBackground { log(CWL("App 已进入后台，由画中画保持运行")) }
         } else {
@@ -3192,7 +3242,7 @@ extension ReceiverViewController {
             (CWL("极核"), [.zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3]),
             (CWL("春风"), [.cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto450MT, .cfmoto450NK, .cfmoto675NK, .cfmoto800NKAdvanced, .cfmoto675SRR, .cfmoto500SR]),
             (CWL("首驱"), [.shouqu, .shouqu5, .shouqu5JPEG, .shouqu62]),
-            (CWL("本田"), [.ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .nwt150Compatible, .wuyangNWF150]),
+            (CWL("本田"), [.ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .wuyangNWZ150, .nwt150Pro2025, .nwt150Compatible, .wuyangNWF150]),
             (CWL("高金"), [.storr500]),
             (CWL("赛科龙"), [.zongshenRT150E]),
             (CWL("豪爵"), [.ufr150vvl]),
@@ -3205,6 +3255,8 @@ extension ReceiverViewController {
         ]
         headUnitOutput.groups = brands.map { ChoiceMenu.Group(title: $0.0, indices: $0.1.map(\.menuIndex)) }
 
+        suggestInstrumentSwitch.isOn = UserDefaults.standard.bool(forKey: "suggestInstrumentOnWiFi")
+        suggestInstrumentSwitch.addTarget(self, action: #selector(suggestInstrumentChanged), for: .valueChanged)
         let automaticStartEnabled = UserDefaults.standard.bool(forKey: "experimentalInstrumentAutoStart")
         for control in [instrumentAutoStartSwitch, connectionAutoStartSwitch] {
             control.isOn = automaticStartEnabled
@@ -3238,9 +3290,10 @@ extension ReceiverViewController {
             BrowserPerformance(rawValue: defaults.string(forKey: "browserPerformance") ?? "") ?? .auto) ?? 0
         autoRestartSwitch.isOn = defaults.object(forKey: "autoRestart") as? Bool ?? false
         showTouchesSwitch.isOn = defaults.bool(forKey: "showTouches")
+        instrumentTouchSwitch.isOn = defaults.bool(forKey: "instrumentTouch")
         carButtonSwitch.isOn = defaults.object(forKey: "carButton") as? Bool ?? true
         let displayControls: [UIControl] = [resolutionControl, aspectRatioControl, sizeModeControl, frameRateControl, codecControl, iconSizeControl,
-                                            performanceControl, autoRestartSwitch, showTouchesSwitch, carButtonSwitch]
+                                            performanceControl, autoRestartSwitch, showTouchesSwitch, instrumentTouchSwitch, carButtonSwitch]
         displayControls.forEach { $0.addTarget(self, action: #selector(displaySettingChanged), for: .valueChanged) }
         appearanceControl.selectedSegmentIndex = defaults.integer(forKey: "carPlayAppearance")
         appearanceControl.addTarget(self, action: #selector(appearanceChanged), for: .valueChanged)
@@ -3264,6 +3317,9 @@ extension ReceiverViewController {
         automaticVehiclePresetUpdate.isOn = defaults.object(forKey: Self.vehiclePresetAutoUpdateKey) as? Bool ?? true
         automaticVehiclePresetUpdate.addTarget(self, action: #selector(vehiclePresetUpdateSwitchChanged), for: .valueChanged)
         reloadVehiclePresets()
+        let koveWidth = defaults.object(forKey: "kove24.iconWidthMM") as? Int ?? Kove800XProfile.largeIconWidthMM
+        koveIconSizeControl.selectedSegmentIndex = ReceiverConfiguration.iconSizes.firstIndex { $0.widthMM == koveWidth } ?? 0
+        koveIconSizeControl.addTarget(self, action: #selector(koveIconChanged), for: .valueChanged)
         let savedOutput = defaults.object(forKey: "headUnitOutputV2") as? Int
         let previousOutput = defaults.object(forKey: "headUnitOutput") as? Int
         let legacyOutput: HeadUnitOutput = defaults.bool(forKey: "carLifeEnabled") ? .carLife : .browser
@@ -3605,6 +3661,7 @@ extension ReceiverViewController {
     }
 
     @objc private func headUnitOutputChanged() {
+        invalidateInstrumentScan()
         stopVogeTestPattern()
         saveMotorcycleAddress()
         motorcycleScanGeneration += 1; motorcycleScanner?.stop(); motorcycleScanner = nil
@@ -3682,6 +3739,149 @@ extension ReceiverViewController {
         controller.title = CWL("九号蓝牙日志")
         controller.navigationItem.largeTitleDisplayMode = .never
         return controller
+    }
+
+    // Discovery only proposes built-in outputs. Never write a peer address or start a session.
+    @objc private func suggestInstrumentChanged() {
+        UserDefaults.standard.set(suggestInstrumentSwitch.isOn, forKey: "suggestInstrumentOnWiFi")
+        invalidateInstrumentScan()
+        suggestedNetwork = nil
+        reloadVisibleSettings()
+        scheduleInstrumentSuggestion()
+    }
+
+    private func invalidateInstrumentScan() {
+        instrumentNetwork = UUID()
+        instrumentScan?.stop()
+        if instrumentScan != nil { instrumentScan = nil; reloadVisibleSettings() }
+        instrumentPrompt?.dismiss(animated: false)
+        instrumentPrompt = nil
+        if ReceiverConfiguration.wifiIPv4Address() != suggestedNetwork { suggestedNetwork = nil }
+    }
+
+    private func scheduleInstrumentSuggestion() {
+        guard suggestInstrumentSwitch.isOn else { return }
+        let network = instrumentNetwork
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self, self.suggestInstrumentSwitch.isOn, network == self.instrumentNetwork else { return }
+            self.scanInstrument(manual: false)
+        }
+    }
+
+    private func scanInstrument(manual: Bool) {
+        guard !running, !waitingForNetwork, instrumentScan == nil, !instrumentAutoStartProbing,
+              UIApplication.shared.applicationState == .active,
+              let presenter = settingsNavigation?.topViewController ?? (presentedViewController == nil ? self : nil),
+              presenter.viewIfLoaded?.window != nil, presenter.presentedViewController == nil else { return }
+        guard let local = ReceiverConfiguration.wifiIPv4Address() else {
+            if manual { alert(CWL("未连接 Wi-Fi"), CWL("请先连接仪表 Wi-Fi。")) }
+            return
+        }
+        guard manual || (presenter === self || presenter === settingsNavigation?.viewControllers.first),
+              manual || (suggestedNetwork != local && importedVehicle == nil &&
+                         modeControl.selectedSegmentIndex == 1 && !instrumentAutoStartSwitch.isOn) else { return }
+        let network = instrumentNetwork
+        let original = headUnitOutput.selectedSegmentIndex
+        let scan = ZeehoDiscovery()
+        instrumentScan = scan
+        reloadVisibleSettings()
+        var wifiHint: InstrumentHint?
+        let permission = locationManager.authorizationStatus
+        if canDetectWiFiName && (permission == .authorizedWhenInUse || permission == .authorizedAlways) {
+            NEHotspotNetwork.fetchCurrent { network in
+                DispatchQueue.main.async { wifiHint = network.flatMap { InstrumentHint.named($0.ssid) } }
+            }
+        }
+        scan.start(timeout: 2) { [weak self, weak scan, weak presenter] results in
+            guard let self, let scan, self.instrumentScan === scan else { return }
+            guard self.canSuggest(network: network, local: local, original: original),
+                  presenter?.viewIfLoaded?.window != nil else {
+                self.invalidateInstrumentScan()
+                return
+            }
+            let hints = results.filter {
+                $0.port == Int(TailingPorts.ios.announcement) && $0.host != local &&
+                    TailingDiscovery.isOnSameSubnet(localIP: local, peerIP: $0.host)
+            }.compactMap(InstrumentHint.advertised)
+            let target = InstrumentHint.heartbeatTarget(localIP: local)
+            let name = wifiHint
+            DispatchQueue.global(qos: .utility).async {
+                var reply: NinebotOutput.Mode?
+                if hints.isEmpty, let target, TailingDiscovery.isOnSameSubnet(localIP: local, peerIP: target.host) {
+                    reply = NinebotOutput.identifyInstrument(localIP: local, targetIP: target.host, jpeg: target.jpeg)
+                }
+                let mode = reply
+                DispatchQueue.main.async { [weak self, weak scan, weak presenter] in
+                    guard let self, let scan, self.instrumentScan === scan else { return }
+                    self.instrumentScan = nil
+                    self.reloadVisibleSettings()
+                    guard let presenter, presenter.viewIfLoaded?.window != nil, presenter.presentedViewController == nil,
+                          self.canSuggest(network: network, local: local, original: original) else { return }
+                    self.showInstrumentSuggestions(mode: mode, hints: hints, wifi: name, manual: manual,
+                                                   presenter: presenter, network: network, local: local, original: original)
+                }
+            }
+        }
+    }
+
+    private func showInstrumentSuggestions(mode: NinebotOutput.Mode?, hints: [InstrumentHint], wifi name: InstrumentHint?,
+                                           manual: Bool, presenter: UIViewController, network: UUID, local: String, original: Int) {
+        var options: [HeadUnitOutput] = []
+        if let mode {
+            switch mode {
+            case .sevenInch: options = [.ninebotSeven]
+            case .fiveInch: options = [.ninebot, .ninebot43]
+            case .fourThreeInch: options = [.ninebot43, .ninebot]
+            }
+        } else {
+            for hint in hints.isEmpty ? [name].compactMap({ $0 }) : hints {
+                for output in self.suggestedOutputs(hint) where !options.contains(output) { options.append(output) }
+            }
+        }
+        guard !options.isEmpty else {
+            if manual { self.alert(CWL("未识别到仪表"), CWL("请连接仪表 Wi-Fi 并打开投屏页。没有可识别应答时，请手动选择「当前输出」。")) }
+            return
+        }
+        if !manual && options.contains(self.outputMode) { return }
+        suggestedNetwork = local
+        let title = mode != nil ? CWL("收到九号仪表应答") : hints.isEmpty ? CWL("根据 Wi-Fi 名称推荐") : CWL("发现仪表广播")
+        let sheet = UIAlertController(title: title, message: CWL("请核对车型和尺寸。点击切换输出，保留原有自动启动设置。"), preferredStyle: .actionSheet)
+        for option in options {
+            sheet.addAction(UIAlertAction(title: option.title, style: .default) { [weak self] _ in
+                guard let self, self.canSuggest(network: network, local: local, original: original) else { return }
+                self.instrumentPrompt = nil
+                self.headUnitOutput.selectedSegmentIndex = option.menuIndex
+                self.headUnitOutputChanged()
+            })
+        }
+        sheet.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
+        sheet.popoverPresentationController?.sourceView = presenter.view
+        sheet.popoverPresentationController?.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
+        self.instrumentPrompt = sheet
+        presenter.present(sheet, animated: true)
+    }
+
+    private func canSuggest(network: UUID, local: String, original: Int) -> Bool {
+        !running && !waitingForNetwork && UIApplication.shared.applicationState == .active &&
+            network == instrumentNetwork && headUnitOutput.selectedSegmentIndex == original &&
+            ReceiverConfiguration.wifiIPv4Address() == local
+    }
+
+    private func suggestedOutputs(_ hint: InstrumentHint) -> [HeadUnitOutput] {
+        switch hint {
+        case .ninebot: return [.ninebot, .ninebot43, .ninebotSeven]
+        case .tailing43: return [.tailing]
+        case .tailing: return [.tailing, .tailingSeven]
+        case .zeeho(let code):
+            switch code {
+            case "AE5I": return [.zeehoAE5i]
+            case "AE2": return [.zeehoAE2]
+            case "AE4I": return [.zeehoAE4i]
+            case "AE6": return [.zeehoAE6]
+            case "AE3", "AE3I": return [.zeehoAE3]
+            default: return [.zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3]
+            }
+        }
     }
 
     private func scanZeehoDashes() {
@@ -3881,6 +4081,13 @@ extension ReceiverViewController {
             }
             connection.append(.page(CWL("Wi-Fi 预设"), icon: ("list.bullet", .systemBlue), detail: { WiFiPresetStore.selected()?.ssid ?? CWL("未选择") }) { [unowned self] in self.presetsPage() })
             connection.append(.control(CWL("当前输出"), icon: ("point.3.connected.trianglepath.dotted", .systemIndigo), headUnitOutput))
+            if !running && !waitingForNetwork {
+                connection.append(.action(instrumentScan == nil ? CWL("识别当前 Wi-Fi 仪表") : CWL("正在识别仪表…"),
+                                          icon: ("dot.radiowaves.left.and.right", .systemBlue)) { [weak self] in
+                    self?.scanInstrument(manual: true)
+                })
+                connection.append(.control(CWL("连接 Wi-Fi 时建议预设"), icon: ("wand.and.stars", .systemIndigo), suggestInstrumentSwitch))
+            }
             if supportsNinebotVehicle {
                 connection.append(.page(CWL("车辆配对"), icon: ("scooter", .systemBlue), detail: { [unowned self] in
                     self.ninebotVehicle?.garage.selected?.name ?? CWL("未选车辆")
@@ -3892,7 +4099,8 @@ extension ReceiverViewController {
                 connection.append(.page(CWL("HTTPS 设置"), icon: ("lock.shield", .systemBlue)) { [unowned self] in self.httpsSettingsPage() })
             }
             return [
-                SettingsSection(CWL("连接与输出"), connection),
+                SettingsSection(CWL("连接与输出"), footer: suggestInstrumentSwitch.isOn && !running && !waitingForNetwork
+                    ? CWL("在前台识别当前 Wi-Fi 的仪表，确认后切换。已选导入预设或开启仪表自动启动时，仅手动识别。") : nil, connection),
                 SettingsSection("CarPlay", footer: CWL("停止投屏后可切换。纯地图只影响外接画面，请在手机上操作。等待副屏或副屏断开时显示主屏。"), [
                     .page(CWL("画面"), icon: ("rectangle.on.rectangle", .systemGreen), detail: { [unowned self] in
                         if self.outputMode.isZXMoto { return "800×400 · H.264 · 30 FPS" }
@@ -3940,12 +4148,26 @@ extension ReceiverViewController {
 
     // MARK: CarPlay 画面
 
+    private var supportsInstrumentTouch: Bool {
+        if outputMode.cfmoto { return true }
+        guard let profile = outputMode.motorcycleProfile, profile.transport == .easyConn else { return false }
+        return profile.pxcProfile.pxcVariant != .easyConnLegacy
+    }
+
+    private var instrumentTouchSections: [SettingsSection] {
+        guard supportsInstrumentTouch else { return [] }
+        return [SettingsSection(footer: CWL("实验功能。仅在仪表支持触控回传时开启。副屏纯地图模式下暂停回传。"), [
+                    .control(CWL("仪表触控回传"), icon: ("hand.point.up.fill", .systemTeal), instrumentTouchSwitch)
+                ])]
+    }
+
     fileprivate func displayPage() -> SettingsPageController {
         page(CWL("画面")) { [unowned self] in
             if let profile = outputMode.motorcycleProfile {
+                let sizeControl = profile == .kove800XTravel24 ? koveIconSizeControl : iconSizeControl
                 return [SettingsSection(outputMode == .nwt150Compatible ? outputMode.title : profile.title, footer: motorcycleInstructions(profile), [.info(CWL("仪表画面"), profile.detail)]),
                     viewAreaSection(),
-                    SettingsSection(CWL("图标"), [.control(CWL("CarPlay 图标大小"), icon: ("square.grid.2x2.fill", .systemPurple), iconSizeControl)])]
+                    SettingsSection(CWL("图标"), [.control(CWL("CarPlay 图标大小"), icon: ("square.grid.2x2.fill", .systemPurple), sizeControl)])] + instrumentTouchSections
             }
             if let cfmoto = cfmotoProfile {
                 let name = outputMode == .cfmoto5 ? CWL("春风 5 寸") : CWL("春风 6.2 寸")
@@ -3953,7 +4175,7 @@ extension ReceiverViewController {
                     SettingsSection(name, [.info(CWL("仪表画面"), "\(cfmoto.width)×\(cfmoto.height) · H.264 · PXC(TCP) · \(cfmoto.fps) FPS")]),
                     viewAreaSection(),
                     SettingsSection(CWL("图标"), [.control(CWL("CarPlay 图标大小"), icon: ("square.grid.2x2.fill", .systemPurple), iconSizeControl)])
-                ]
+                ] + instrumentTouchSections
             }
             if let profile = outputMode.zeehoProfile {
                 let size = profile != .zeeho62 ? "跟随仪表上报尺寸" : profile.preferredSize.description
