@@ -3095,9 +3095,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         guard running else { return }
         // willResignActive may have failed to start it (e.g. the session was busy); try once more
         // before deciding the session cannot survive in the background.
-        if keepAliveSwitch.isOn, !keepAlive.isRunning, keepAlive.start() { log(CWL("后台保持在进入后台时重试成功")) }
+        if keepAliveSwitch.isOn {
+            let wasRunning = keepAlive.isRunning
+            let playing = keepAlive.start()
+            if !wasRunning && playing { log(CWL("后台保持在进入后台时重试成功")) }
+            if wasRunning && !playing {
+                log("后台保持暂时中断，等待音频会话恢复，电池轮询和投屏可能暂停")
+            }
+        }
         if canRunInBackground {
-            log(keepAlive.isRunning ? CWL("App 已进入后台，CarPlay 继续运行") : CWL("App 已进入后台，由画中画保持运行"))
+            if keepAlive.isPlaying { log(CWL("App 已进入后台，CarPlay 继续运行")) }
+            else if pictureInPicture.canKeepSessionInBackground { log(CWL("App 已进入后台，由画中画保持运行")) }
         } else {
             log(CWL("App 已进入后台且没有画中画或后台保持，iOS 会挂起 App，已停止 CarPlay"))
             stop()
