@@ -179,6 +179,19 @@ struct Ninebot43Smoke {
                 }
                 let verified = NinebotOutput.verifyInstrument(localIP: localAddress, targetIP: "127.0.0.1", mode: mode)
                 try require(verified == matchesCounter, "Unexpected instrument verification for \(mode)")
+                DispatchQueue.global().async {
+                    guard let probe = try? instrument.receive(), probe.count >= 16 else { return }
+                    var reply = acknowledgement(for: probe)
+                    if mode == .sevenInch {
+                        reply[3] = 5
+                        reply.append(contentsOf: [1, 0, 0, 0])
+                    }
+                    if !matchesCounter { reply[12] ^= 1 }
+                    try? instrument.reply(reply)
+                }
+                let detected = NinebotOutput.identifyInstrument(localIP: localAddress, targetIP: "127.0.0.1",
+                                                                jpeg: mode == .fourThreeInch)
+                try require(detected == (matchesCounter ? mode : nil), "Wrong dashboard hint for \(mode)")
             }
         }
         print("PASS: Ninebot auto-start requires a matching control reply for each screen size")

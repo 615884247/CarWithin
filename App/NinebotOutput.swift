@@ -20,6 +20,15 @@ final class NinebotOutput {
 
     /// Use the same source port, packet and reply parser as a running session.
     static func verifyInstrument(localIP: String, targetIP: String, mode: Mode) -> Bool {
+        probe(localIP: localIP, targetIP: targetIP, mode: mode, requireExactMode: true) != nil
+    }
+
+    /// The 5 and 7 inch units take the same request. Only the latter includes a conversation ID.
+    static func identifyInstrument(localIP: String, targetIP: String, jpeg: Bool) -> Mode? {
+        probe(localIP: localIP, targetIP: targetIP, mode: jpeg ? .fourThreeInch : .fiveInch, requireExactMode: false)
+    }
+
+    private static func probe(localIP: String, targetIP: String, mode: Mode, requireExactMode: Bool) -> Mode? {
         do {
             let port = NinebotH264Packetizer.controlPort
             let socket = try NinebotUDPSocket(localIP: localIP, localPort: port, remoteIP: targetIP, remotePort: port)
@@ -31,15 +40,15 @@ final class NinebotOutput {
             let deadline = ProcessInfo.processInfo.systemUptime + 0.6
             while ProcessInfo.processInfo.systemUptime < deadline {
                 if let response = try socket.receive() {
-                    let reply = mode == .sevenInch ? NinebotH264Packetizer.sevenInchHeartbeatReply(response)?.counter
-                                                  : NinebotH264Packetizer.heartbeatReplyCounter(response)
-                    if reply == counter { return true }
+                    if (!requireExactMode || mode == .sevenInch),
+                       NinebotH264Packetizer.sevenInchHeartbeatReply(response)?.counter == counter { return .sevenInch }
+                    if mode != .sevenInch, NinebotH264Packetizer.heartbeatReplyCounter(response) == counter { return mode }
                 } else {
                     Thread.sleep(forTimeInterval: 0.02)
                 }
             }
-        } catch { return false }
-        return false
+        } catch { return nil }
+        return nil
     }
 
     typealias DecoderFactory = (Data, @escaping (CVPixelBuffer) -> Void, @escaping (Error) -> Void) throws -> TailingH264Decoder
