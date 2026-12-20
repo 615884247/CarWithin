@@ -12,6 +12,7 @@ import VisionKit
 import Network
 import NetworkExtension
 import CoreLocation
+import Vision
 import PhotosUI
 import ImageIO
 import UniformTypeIdentifiers
@@ -120,6 +121,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private var screenAdaptation: DispatchWorkItem?
     /// Automatic restarts for lighter settings in this connection; at most two.
     private var autoRestarts = 0
+    private var listenerRetries: [TimeInterval] = []
     /// 0 = normal, 1 = 30 FPS, 2 = also at most 720p. Raised by CWL("自动重启") when a browser keeps hitching.
     private var lightLevel = 0
     private var restartingAutomatically = false
@@ -220,7 +222,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private var motorcycleScanner: ThinkerRideBLE?
     private var motorcycleScanGeneration = 0
     private var motorcycleBluetoothKey: String { "motorcycleBLE-" + (outputMode.motorcycleProfile?.rawValue ?? "") }
-    private var motorcycleAddressKey: String { "motorcycleIP-" + (outputMode.motorcycleProfile?.rawValue ?? "") }
+    private var motorcycleAddressKey: String { outputMode == .nwt150Compatible ? "motorcycleIP-nwt150Compatible" : "motorcycleIP-" + (outputMode.motorcycleProfile?.rawValue ?? "") }
     private func updateMotorcycleStatus(_ message: String) { motorcycleStatus.text = message; motorcycleCardStatus.text = message }
 
     private let cfmotoCard = UIStackView()
@@ -389,10 +391,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         case nwt150Pro2025 = 63
         case cfmoto450MT = 64, cfmoto450NK = 65, cfmoto675NK = 66, cfmoto800NKAdvanced = 67
         case wuyangNWF150 = 68, storr500 = 69, vogeDS625X = 70
+        case nwt150Compatible = 71
         case carLinkDirect = 201
         case declaredProtocol = 202
         // Display order is independent of the persisted raw values above.
-        static let menuOrder: [Self] = [.browser, .carLife, .carLinkDirect, .airPlay, .ninebot43, .ninebot, .ninebotSeven, .tailing, .tailingSeven, .zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto450MT, .cfmoto450NK, .cfmoto675NK, .cfmoto800NKAdvanced, .cfmoto675SRR, .shouqu, .shouqu5, .shouqu5JPEG, .shouqu62, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .wuyangNWF150, .storr500, .zongshenRT150E, .ufr150vvl, .zxmoto820r, .zxmoto25, .zxmoto26, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK, .vogeDS625X, .vogeDS800X, .zontes150D, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .moriniXCape1200, .kove450Rally, .kove800X, .kove650, .qjSaisai450, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard]
+        static let menuOrder: [Self] = [.browser, .carLife, .carLinkDirect, .airPlay, .ninebot43, .ninebot, .ninebotSeven, .tailing, .tailingSeven, .zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3, .cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto450MT, .cfmoto450NK, .cfmoto675NK, .cfmoto800NKAdvanced, .cfmoto675SRR, .shouqu, .shouqu5, .shouqu5JPEG, .shouqu62, .ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .nwt150Compatible, .wuyangNWF150, .storr500, .zongshenRT150E, .ufr150vvl, .zxmoto820r, .zxmoto25, .zxmoto26, .benelli552X2024, .benelli552X2024Test2, .benelli552X2025, .benelli552X2026, .benelliTRK, .vogeDS625X, .vogeDS800X, .zontes150D, .zontes368E, .zontes368G, .zontes703RR, .qjSRT550, .kove625X, .moriniXCape1200, .kove450Rally, .kove800X, .kove650, .qjSaisai450, .qjSaisai600RS, .cfmoto500SR, .vogeSR150C, .voge250RR, .kove800XEasyConn, .kove800XTravel24, .kove450R, .kove450RR, .kove450RRHighPerf, .kove450RRManIsland2, .kove800XHard]
         var menuIndex: Int { Self.menuOrder.firstIndex(of: self)! }
         var isZXMoto: Bool { self == .zxmoto25 || self == .zxmoto26 }
         var zxmotoPresetAddress: String? {
@@ -427,6 +430,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             case .cfmoto5: return CWL("春风 5 寸")
             case .cfmoto62: return CWL("春风 6.2 寸")
             case .zxmoto820r: return CWL("张雪 820R")
+            case .nwt150Compatible: return CWL("五羊本田 NWT150 Pro（2025 款·兼容）") + CWL("（实验）")
             default: return motorcycleProfile?.menuTitle ?? ""
             }
         }
@@ -488,7 +492,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             case .ns150la: return .ns150la
             case .sundiroNS125LA: return .sundiroNS125LA
             case .ns150gx25: return .ns150gx25
-            case .wuyangNWG150: return .wuyangNWG150
+            case .wuyangNWG150, .nwt150Compatible: return .wuyangNWG150
             case .nwt150Pro2025: return .nwt150Pro2025
             case .zongshenRT150E: return .zongshenRT150E
             case .kove650: return .kove650
@@ -543,6 +547,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private static let vehiclePresetAutoUpdateKey = "vehiclePresetAutomaticUpdate"
     private static let vehiclePresetCheckDatesKey = "vehiclePresetCheckDates"
     private var vehiclePresets: [VehiclePresetStore.Entry] = []
+    private weak var presetPhotoPicker: PHPickerViewController?
     private var vehiclePresetPicker: UIDocumentPickerViewController?
     private var importedVehicle: VehiclePreset? {
         let index = headUnitOutput.selectedSegmentIndex - HeadUnitOutput.menuOrder.count
@@ -1332,7 +1337,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         pictureInPicture.onRestore = { [weak self] in
             self?.hideFullscreen()
         }
-        receiver.onFailure = { [weak self] in self?.stop() }
+        receiver.onFailure = { [weak self] reason in
+            guard let self, self.running else { return }
+            let now = ProcessInfo.processInfo.systemUptime
+            self.listenerRetries.removeAll { now - $0 >= 60 }
+            guard reason == .defunctListener, self.outputMode == .browser,
+                  self.modeControl.selectedSegmentIndex == 1, self.videoOutputSwitch.isOn,
+                  self.listenerRetries.count < 2 else { self.stop(); return }
+            self.listenerRetries.append(now)
+            self.browserBackgroundRecovery = .awaitingVideo
+            self.restartCarPlay(reason: CWL("浏览器投屏监听失效，正在恢复连接"), preservingBackgroundAudio: true)
+        }
         receiver.onInstrumentRecoveryExpired = { [weak self] instrument in
             guard let self, self.running,
                   (instrument == .cfmoto && self.outputMode.cfmoto) ||
@@ -1482,7 +1497,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
 
     private func planDisplay(for screen: CarScreen?) -> DisplayPlan {
         if let importedVehicle, importedVehicle.engine.usesDeclaredProtocol {
-            let canvas = importedVehicle.declaredSourceCanvas
+            let canvas = importedVehicle.initialCanvas()
             let icon = ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM
             // CarPlay requires at least 30 FPS; the instrument sender paces output separately.
             return DisplayPlan(width: canvas.width, height: canvas.height, fps: 30, codec: .h264, iconWidthMM: icon)
@@ -1590,7 +1605,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
     private func updateVideoAspect() {
         antBMS.recordingVehicleName = headUnitOutput.selectedTitle
-        if let profile = outputMode.zeehoProfile {
+        if outputMode == .declaredProtocol, importedVehicle?.negotiatesCanvas == true {
+            let plan = running ? (liveDisplay ?? planDisplay(for: nil)) : planDisplay(for: nil)
+            antBMS.aspectRatio = CGFloat(plan.width) / CGFloat(plan.height)
+        } else if let profile = outputMode.zeehoProfile {
             let size = zeehoSourceSize(for: profile)
             antBMS.aspectRatio = CGFloat(size.width) / CGFloat(size.height)
         } else {
@@ -2391,6 +2409,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 videoOutputPort: outputPort, secureVideoOutputPort: httpsPort,
                 deviceID: ReceiverConfiguration.persistentDeviceID())
             if !restartingAutomatically {
+                listenerRetries.removeAll()
                 autoRestarts = 0; lightLevel = 0; reportedScreen = nil; primaryViewer = nil
                 browserBackgroundRecovery = .ready
                 instrumentSourceRecovery = nil
@@ -2432,11 +2451,16 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 self.sameDevice.didReceiveVideo()
                 self.updateProjectionActivity("video")
             }
-            receiver.onListening = { [weak self] port in
+            receiver.onListening = { [weak self] port, prepared in
                 guard let self, self.running, self.localStartupID == startupID else { return }
                 let elapsed = Int((ProcessInfo.processInfo.systemUptime - startupAt) * 1000)
                 self.log("本机 CarPlay 启动计时：控制监听就绪，累计 \(elapsed) ms")
-                var live = config; live.port = port
+                var live = prepared; live.port = port
+                if prepared.declaredProtocolOutput?.negotiatesCanvas == true {
+                    self.liveDisplay = DisplayPlan(width: live.width, height: live.height, fps: live.maxFPS,
+                                                   codec: live.videoCodec, iconWidthMM: live.widthPhysicalMM)
+                    self.updateVideoAspect()
+                }
                 self.controlBrowser.start()
                 self.sameDevice.start(configuration: live, identity: identity)
             }
@@ -2477,9 +2501,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         startButton.setTitle(CWL("停止接收"), for: .normal)
         startButton.configuration?.image = UIImage(systemName: "stop.fill")
         UIApplication.shared.isIdleTimerDisabled = true; statusLabel.text = CWL("正在启动接收服务…")
-        receiver.onListening = { [weak self] port in
+        receiver.onListening = { [weak self] port, prepared in
             guard let self, self.running else { return }
-            var live = config; live.port = port
+            var live = prepared; live.port = port
             self.statusLabel.text = CWL("正在等待 iPhone 连接")
             if self.bluetoothSetupSwitch.isOn { self.bluetooth.start(configuration: live) }
         }
@@ -3095,9 +3119,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         guard running else { return }
         // willResignActive may have failed to start it (e.g. the session was busy); try once more
         // before deciding the session cannot survive in the background.
-        if keepAliveSwitch.isOn, !keepAlive.isRunning, keepAlive.start() { log(CWL("后台保持在进入后台时重试成功")) }
+        if keepAliveSwitch.isOn {
+            let wasRunning = keepAlive.isRunning
+            let playing = keepAlive.start()
+            if !wasRunning && playing { log(CWL("后台保持在进入后台时重试成功")) }
+            if wasRunning && !playing {
+                log("后台保持暂时中断，等待音频会话恢复，电池轮询和投屏可能暂停")
+            }
+        }
         if canRunInBackground {
-            log(keepAlive.isRunning ? CWL("App 已进入后台，CarPlay 继续运行") : CWL("App 已进入后台，由画中画保持运行"))
+            if keepAlive.isPlaying { log(CWL("App 已进入后台，CarPlay 继续运行")) }
+            else if pictureInPicture.canKeepSessionInBackground { log(CWL("App 已进入后台，由画中画保持运行")) }
         } else {
             log(CWL("App 已进入后台且没有画中画或后台保持，iOS 会挂起 App，已停止 CarPlay"))
             stop()
@@ -3160,7 +3192,7 @@ extension ReceiverViewController {
             (CWL("极核"), [.zeeho, .zeehoAE5i, .zeehoSEPlus, .zeehoAE2, .zeehoAE4i, .zeehoAE6, .zeehoAE3]),
             (CWL("春风"), [.cfmoto5, .cfmoto62, .cfmoto700MT, .cfmoto800MT, .cfmoto800MTX, .cfmoto450MT, .cfmoto450NK, .cfmoto675NK, .cfmoto800NKAdvanced, .cfmoto675SRR, .cfmoto500SR]),
             (CWL("首驱"), [.shouqu, .shouqu5, .shouqu5JPEG, .shouqu62]),
-            (CWL("本田"), [.ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .wuyangNWF150]),
+            (CWL("本田"), [.ns150la, .sundiroNS125LA, .ns150gx25, .wuyangNWG150, .nwt150Pro2025, .nwt150Compatible, .wuyangNWF150]),
             (CWL("高金"), [.storr500]),
             (CWL("赛科龙"), [.zongshenRT150E]),
             (CWL("豪爵"), [.ufr150vvl]),
@@ -3400,6 +3432,10 @@ extension ReceiverViewController {
         eryaVideoPortField.text = UserDefaults.standard.string(forKey: motorcycleAddressKey + "-videoPort") ?? "11111"
         eryaControlPortField.text = UserDefaults.standard.string(forKey: motorcycleAddressKey + "-controlPort") ?? "11113"
         motorcycleAddressField.text = UserDefaults.standard.string(forKey: motorcycleAddressKey) ?? outputMode.motorcycleProfile?.defaultAddress ?? ""
+        if outputMode == .nwt150Compatible {
+            updateMotorcycleStatus(CWL("兼容档仍待实车锁屏验证。"))
+            return
+        }
         switch outputMode.motorcycleProfile {
         case .kove450RRManIsland2: updateMotorcycleStatus(CWL("已通过原厂仪表实车投屏验证。"))
         case .kove625X: updateMotorcycleStatus(CWL("已收到凯越 625X 实车出画反馈。"))
@@ -3907,7 +3943,7 @@ extension ReceiverViewController {
     fileprivate func displayPage() -> SettingsPageController {
         page(CWL("画面")) { [unowned self] in
             if let profile = outputMode.motorcycleProfile {
-                return [SettingsSection(profile.title, footer: profile.instructions, [.info(CWL("仪表画面"), profile.detail)]),
+                return [SettingsSection(outputMode == .nwt150Compatible ? outputMode.title : profile.title, footer: motorcycleInstructions(profile), [.info(CWL("仪表画面"), profile.detail)]),
                     viewAreaSection(),
                     SettingsSection(CWL("图标"), [.control(CWL("CarPlay 图标大小"), icon: ("square.grid.2x2.fill", .systemPurple), iconSizeControl)])]
             }
@@ -4554,6 +4590,16 @@ extension ReceiverViewController {
                 })
             }
             #endif
+            actions.append(.action(CWL("从相册选择预设二维码"), icon: ("photo", .systemBlue)) { [weak self] in
+                guard let self, !self.running, !self.waitingForNetwork else { return }
+                var config = PHPickerConfiguration()
+                config.filter = .images
+                config.selectionLimit = 1
+                let picker = PHPickerViewController(configuration: config)
+                self.presetPhotoPicker = picker
+                picker.delegate = self
+                (self.settingsNavigation?.topViewController ?? self).present(picker, animated: true)
+            })
             let rows: [SettingsRow] = vehiclePresets.map { entry in
                 var row = SettingsRow.action(entry.preset.displayName) { [weak self] in
                     self?.manageVehiclePreset(entry)
@@ -4585,6 +4631,7 @@ extension ReceiverViewController {
         guard !running, !waitingForNetwork else { return }
         do {
             try vehiclePresetStore.remove(id)
+            VehiclePreset.clearCanvas(id)
             reloadVehiclePresets()
             headUnitOutputChanged()
         } catch { alert(CWL("删除失败"), error.localizedDescription) }
@@ -4903,8 +4950,18 @@ extension ReceiverViewController {
                     self.scanMotorcycleBluetooth()
                 })
             }
-            return [SettingsSection(profile.title, footer: profile.instructions, rows)]
+            return [SettingsSection(outputMode == .nwt150Compatible ? outputMode.title : profile.title, footer: motorcycleInstructions(profile), rows)]
         }
+    }
+
+    private func motorcycleInstructions(_ profile: MotorcycleProfile) -> String {
+        if outputMode == .nwt150Compatible {
+            return CWL("原档无法连接时试用此档。使用 NWG150 的握手和 1024×600 画面。打开仪表互联页，连上仪表 Wi-Fi，退出原厂投屏后启动。")
+        }
+        if outputMode == .nwt150Pro2025 {
+            return profile.instructions + CWL("若无法连接，请试用同年款兼容档。")
+        }
+        return profile.instructions
     }
 
     private func bikeLaunchAutomationPage() -> SettingsPageController {
@@ -5573,6 +5630,29 @@ extension ReceiverViewController: UIAdaptivePresentationControllerDelegate {
     }
 }
 
+private enum PresetPhotoQR {
+    static func link(_ raw: String) -> String? {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard URL(string: text)?.host?.lowercased() == "github.com" || text.lowercased().hasPrefix("github.com/") else { return nil }
+        return text
+    }
+
+    static func links(at url: URL) -> [String]? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 2560
+              ] as CFDictionary) else { return nil }
+        let request = VNDetectBarcodesRequest()
+        request.symbologies = [.qr]
+        do {
+            try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+            return Array(Set((request.results ?? []).compactMap { $0.payloadStringValue.flatMap(link) })).sorted()
+        } catch { return nil }
+    }
+}
+
 extension ReceiverViewController: PHPickerViewControllerDelegate {
     func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
         guard let provider = results.first?.itemProvider else {
@@ -5581,7 +5661,26 @@ extension ReceiverViewController: PHPickerViewControllerDelegate {
         }
         let identifier = provider.registeredTypeIdentifiers.first { UTType($0)?.conforms(to: .image) == true }
             ?? UTType.image.identifier
+        let isPreset = picker === presetPhotoPicker
         picker.dismiss(animated: true) { [weak self] in
+            if isPreset {
+                provider.loadFileRepresentation(forTypeIdentifier: identifier) { [weak self] url, _ in
+                    let links = url.flatMap(PresetPhotoQR.links(at:))
+                    DispatchQueue.main.async {
+                        guard let self, !self.running, !self.waitingForNetwork else { return }
+                        guard let links else {
+                            self.alert(CWL("无法读取图片"), CWL("请选择另一张照片再试。"))
+                            return
+                        }
+                        guard links.count == 1, let link = links.first else {
+                            self.alert(CWL("无法导入预设"), links.isEmpty ? CWL("未识别到 GitHub 预设二维码，请选择清晰的原图。") : CWL("图片中有多个预设链接，请裁剪后只保留一个二维码。"))
+                            return
+                        }
+                        self.downloadVehiclePreset(link)
+                    }
+                }
+                return
+            }
             self?.importVehicleIcon(from: provider, typeIdentifier: identifier)
         }
     }
@@ -5626,8 +5725,8 @@ private final class InstrumentQRScannerViewController: UIViewController, DataSca
 
     init(onLink: @escaping (String) -> Void, onUnavailable: @escaping () -> Void) {
         self.handler = { text in
-            guard URL(string: text)?.host?.lowercased() == "github.com" || text.lowercased().hasPrefix("github.com/") else { return nil }
-            return { onLink(text) }
+            guard let link = PresetPhotoQR.link(text) else { return nil }
+            return { onLink(link) }
         }
         self.scannerTitle = CWL("扫描预设二维码")
         self.onUnavailable = onUnavailable

@@ -25863,6 +25863,74 @@
         }
       }
     },
+    "从相册选择预设二维码": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Preset QR Code from Photos"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从相册选择预设二维码"
+          }
+        }
+      }
+    },
+    "无法导入预设": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to Import Preset"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法导入预设"
+          }
+        }
+      }
+    },
+    "未识别到 GitHub 预设二维码，请选择清晰的原图。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No GitHub preset QR code found. Choose a clear original image."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未识别到 GitHub 预设二维码，请选择清晰的原图。"
+          }
+        }
+      }
+    },
+    "图片中有多个预设链接，请裁剪后只保留一个二维码。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multiple preset links found. Crop the image to show only one QR code."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片中有多个预设链接，请裁剪后只保留一个二维码。"
+          }
+        }
+      }
+    },
     "扫描预设二维码": {
       "extractionState": "manual",
       "localizations": {

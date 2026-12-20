@@ -133,6 +133,9 @@ final class CfmotoOutput {
         private var pendingUFRFrames: [CVPixelBuffer] = []
         private lazy var compositor = CIContext(options: [.useSoftwareRenderer: true, .cacheIntermediates: false])
         private var lastKeyframe = -Double.infinity
+        private var lastDecodedAt: TimeInterval?
+        private var lastPullRefresh = -Double.infinity
+        private var missingEncodeSince: TimeInterval?
         private var lastCodecFailure = -Double.infinity
         private var status = ""
 
@@ -269,7 +272,12 @@ final class CfmotoOutput {
                                 report(CWL("正在向仪表发帧 · {1}", ["\(encodeWidth)×\(encodeHeight) · H.264"]))
                             }
                             if respondsToEveryPull { try conn.waitForH264Request() }
-                            let ready = queue.sync { profile.pxcVariant == .ufr150vvl ? !pendingUFRFrames.isEmpty : latest != nil }
+                            let ready = queue.sync {
+                                if profile.requiresFreshVideoAfterCodecFailure {
+                                    refreshStalledPull(at: ProcessInfo.processInfo.systemUptime)
+                                }
+                                return profile.pxcVariant == .ufr150vvl ? !pendingUFRFrames.isEmpty : latest != nil
+                            }
                             if usesPacedFrameReplies {
                                 if !ready {
                                     try conn.sendEmptyFrame()
@@ -297,7 +305,12 @@ final class CfmotoOutput {
                             guard active else { break }
                             let result = queue.sync { () -> H264EncodedFrame? in
                                 guard active, let image = nextImage() else { return nil }
-                                return encode(image, at: ProcessInfo.processInfo.systemUptime, forceKeyframe: first)
+                                let now = ProcessInfo.processInfo.systemUptime
+                                let frame = encode(image, at: now, forceKeyframe: first)
+                                if profile.requiresFreshVideoAfterCodecFailure {
+                                    missingEncodeSince = frame == nil ? (missingEncodeSince ?? now) : nil
+                                }
+                                return frame
                             }
                             guard let result else {
                                 if respondsToEveryPull { try conn.sendEmptyFrame(); continue }
@@ -611,6 +624,26 @@ final class CfmotoOutput {
             }
         }
 
+        // Some encoders silently drop frames across a screen lock. Only recover
+        // while the instrument is still pulling. Keep isolated drops harmless.
+        private func refreshStalledPull(at now: TimeInterval) {
+            if let since = missingEncodeSince, now - since >= 2 {
+                missingEncodeSince = nil
+                encoder?.invalidate()
+                encoder = nil
+                lock.withLock { encoded = nil }
+                lastKeyframe = -.infinity
+                onLog("\(profile.label) 连续未编码出画面，重建编码器")
+            }
+            guard let lastDecodedAt, now - lastDecodedAt >= 5, now - lastPullRefresh >= 5 else { return }
+            lastPullRefresh = now
+            // Static maps may legitimately produce no new frames. Keep the last
+            // image until a new IDR arrives instead of blanking the display.
+            lastKeyframe = -.infinity
+            requestKeyframe()
+            onLog("\(profile.label) 仪表持续拉帧，已请求刷新视频源")
+        }
+
         private func nextImage() -> CVPixelBuffer? {
             guard profile.pxcVariant == .ufr150vvl else { return latest }
             guard !pendingUFRFrames.isEmpty else { return nil }
@@ -666,6 +699,7 @@ final class CfmotoOutput {
                             }
                         } else {
                             latest = image
+                            lastDecodedAt = ProcessInfo.processInfo.systemUptime
                         }
                     }
                 } catch {

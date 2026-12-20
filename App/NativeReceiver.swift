@@ -110,7 +110,7 @@ final class NativeReceiver {
     // NetService must be published/stopped on a thread with a run loop (main).
     private var discoveryService: NetService?
     var onLog: ((String) -> Void)?
-    var onListening: ((UInt16) -> Void)?
+    var onListening: ((UInt16, ReceiverConfiguration) -> Void)?
     var onStartupMilestone: ((CarPlayMediaSession.StartupMilestone) -> Void)?
     var onControlVerified: (() -> Void)?
     var onVideo: ((Data, VideoCodec) -> Void)?
@@ -119,7 +119,8 @@ final class NativeReceiver {
     private var receivedBrowserVideo = false
     var onAirPlayReady: ((UUID) -> Void)?
     var onVideoOutputState: ((String) -> Void)?
-    var onFailure: (() -> Void)?
+    enum Failure { case defunctListener, other }
+    var onFailure: ((Failure) -> Void)?
     var onInstrumentRecoveryExpired: ((ReconnectingInstrument) -> Void)?
 
     /// BMS updates are serialized with output startup; CoreGraphics images are
@@ -187,6 +188,43 @@ final class NativeReceiver {
         queue.async { [weak self] in
             guard let self else { return }
             self.stopOnQueue()
+            let run = self.generation
+            let begin: (ReceiverConfiguration) -> Void = { [weak self] configuration in
+                guard let self, self.generation == run else { return }
+                self.startPrepared(configuration: configuration, identity: identity, advertise: advertise,
+                                   preferredViewer: preferredViewer, requestNinebotNavigation: requestNinebotNavigation,
+                                   listening: { listening?($0, configuration) })
+            }
+            if let preset = configuration.declaredProtocolOutput, preset.engine == .declaredJPEGV1 {
+                // Reuse this connection for video. A second handshake can evict the first session.
+                let resolved: (DeclaredJPEGProtocol.Display?) -> Void = { [weak self] display in
+                    self?.queue.async { [weak self] in
+                        guard let self, self.generation == run else { return }
+                        let canvas = preset.resolveCanvas(display)
+                        var live = configuration
+                        live.width = canvas.width
+                        live.height = canvas.height
+                        self.log("预设画布 · \(display == nil ? "握手失败，回退" : "已协商") · \(canvas.width)×\(canvas.height)")
+                        begin(live)
+                    }
+                }
+                self.declaredJPEG.start(local: configuration.address, preset: preset,
+                    state: { [weak self] message in
+                        self?.log(message)
+                        self?.onTailingState?(message)
+                    },
+                    keyframe: { [weak self] in self?.requestKeyFrame(reason: CWL("自定义仪表协议")) },
+                    negotiated: preset.negotiatesCanvas ? resolved : nil)
+                if preset.negotiatesCanvas { return }
+            }
+            begin(configuration)
+        }
+    }
+
+    private func startPrepared(configuration: ReceiverConfiguration, identity: AccessoryIdentity,
+                               advertise: Bool, preferredViewer: UUID?, requestNinebotNavigation: (() -> Void)?,
+                               listening: @escaping (UInt16) -> Void) {
+        do {
             self.usesKoveVideoLifecycle = configuration.motorcycleProfile?.transport == .kove450RRH264
             self.videoOutput.onLog = { [weak self] in self?.log($0) }
             self.videoOutput.onAirPlayReady = { [weak self] id in
@@ -361,14 +399,6 @@ final class NativeReceiver {
                     },
                     onTransportRecovered: { [weak self] address in self?.watchVideoAfterReconnect(.ninebot, address: address, run: run) })
             }
-            if let preset = configuration.declaredProtocolOutput, preset.engine == .declaredJPEGV1 {
-                self.declaredJPEG.start(local: configuration.address, preset: preset,
-                    state: { [weak self] message in
-                        self?.log(message)
-                        self?.onTailingState?(message)
-                    },
-                    keyframe: { [weak self] in self?.requestKeyFrame(reason: CWL("自定义仪表协议")) })
-            }
             if let target = configuration.tailingSevenAddress {
                 self.tailingSeven.start(local: configuration.address, instrument: target, state: { [weak self] message in
                     DispatchQueue.main.async { [weak self] in self?.onTailingState?(message) }
@@ -499,7 +529,12 @@ final class NativeReceiver {
                         self.log(CWL("端口 {1} 已被占用，正在申请可用端口", [String(describing: port!)]))
                         candidate.cancel(); self.listener = nil
                         self.listen(configuration: configuration, identity: identity, port: nil, onReady: onReady)
-                    } else { self.fail(CWL("监听器失败：{1}", [String(describing: error.localizedDescription)])) }
+                    } else {
+                        let reason: Failure
+                        if case .dns(-65569) = error { reason = .defunctListener } // kDNSServiceErr_DefunctConnection
+                        else { reason = .other }
+                        self.fail(CWL("监听器失败：{1}", [error.localizedDescription]), reason: reason)
+                    }
                 default: break
                 }
             }
@@ -545,9 +580,13 @@ final class NativeReceiver {
         }
     }
 
-    private func fail(_ message: String) {
+    private func fail(_ message: String, reason: Failure = .other) {
         log(message); stopOnQueue()
-        DispatchQueue.main.async { [weak self] in self?.onFailure?() }
+        let stopped = generation
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.generation == stopped else { return }
+            self.onFailure?(reason)
+        }
     }
     func replyToCarLinkPairing(_ value: String, request: UUID) {
         queue.async { [weak self] in self?.carLinkDirect.reply(value, to: request) }
