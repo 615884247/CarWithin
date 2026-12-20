@@ -187,8 +187,11 @@ enum Kove450RRRecoverySmoke {
         }
         defer { released.signal(); f.shutdown() }
         let old = try f.project(source)
+        let initialEpoch = f.output.koveInputEpoch
+        try expect(initialEpoch != nil, "active pair unavailable to map recovery")
         old.video.close(reset: true)
         let refused = try f.accept()
+        try expect(f.output.koveInputEpoch == nil, "map recovery continued during handshake")
         try eventually("video reset classified") {
             f.hasLog("gen=1 ended channel=video reason=io(") || f.hasLog("gen=1 ended channel=send reason=io(")
         }
@@ -203,6 +206,7 @@ enum Kove450RRRecoverySmoke {
         let before = f.requests.get()
         try next.video.write(capturedOK)
         try eventually("third pair negotiated and requested fresh picture") { f.requests.get() > before && f.hasLog("gen=3 handshake=OK") }
+        try expect(f.output.koveInputEpoch != nil && f.output.koveInputEpoch != initialEpoch, "new pair inherited old map retries")
         f.send(predicted)
         try expect(!next.video.readable(200), "stale/P-only picture escaped before fresh IDR")
         let fresh = try resized.frame(phase: 3, key: true)
@@ -257,6 +261,7 @@ enum Kove450RRRecoverySmoke {
             let pair = try f.project(source)
             try pair.control.write(stopPacket)
             try eventually("explicit stop classified") { f.hasLog("channel=control reason=stopCommand") }
+            try eventually("map recovery stopped with the instrument") { f.output.koveInputEpoch == nil }
             try f.expectNoDial()
         }
         do {
