@@ -3101,6 +3101,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         skippedLocalVideo = false
     }
     @objc private func foregrounded() {
+        receiver.monitorBackgroundVideo(false)
         ensureInstrumentAutoStartTimer()
         refreshNetworkAddresses()
         guard running else {
@@ -3128,6 +3129,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             }
         }
         if canRunInBackground {
+            receiver.monitorBackgroundVideo(true)
             if keepAlive.isPlaying { log(CWL("App 已进入后台，CarPlay 继续运行")) }
             else if pictureInPicture.canKeepSessionInBackground { log(CWL("App 已进入后台，由画中画保持运行")) }
         } else {

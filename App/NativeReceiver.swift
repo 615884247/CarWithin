@@ -14,6 +14,51 @@ final class NativeReceiver {
     private var localSkipping = false
     private let maximumLocalInFlight = 12
     private var localVideoEnabled = true
+    private var backgroundVideoTimer: DispatchSourceTimer?
+
+    func monitorBackgroundVideo(_ enabled: Bool) {
+        queue.async { [weak self] in
+            guard let self else { return }
+            self.stopBackgroundVideoMonitor()
+            guard enabled else { return }
+            let timer = DispatchSource.makeTimerSource(queue: self.queue)
+            timer.schedule(deadline: .now() + 5, repeating: 5, leeway: .seconds(1))
+            weak var observed: CarPlayMediaSession?
+            func begin(_ media: CarPlayMediaSession) {
+                observed = media
+                media.projectedVideo.begin(now: ProcessInfo.processInfo.systemUptime)
+            }
+            if let media = self.activeMedia { begin(media) }
+            timer.setEventHandler { [weak self] in
+                guard let self, let media = self.activeMedia else { return }
+                guard observed === media else { begin(media); return }
+                let map = media.browserScreens?.showingMap == true
+                let now = ProcessInfo.processInfo.systemUptime
+                guard media.hasEventChannel, media.hasProjectedVideoConnection,
+                      media.projectedVideo.needsKeyFrame(map: map, now: now) else { return }
+                let sent = map ? media.requestMapKeyFrame() : media.requestKeyFrame()
+                let gap = Int(now - (media.projectedVideo.lastFrame ?? now))
+                self.log("后台外接视频源 \(map ? 111 : 110) 已 \(gap) 秒无新帧，关键帧请求 \(media.projectedVideo.attempts)/3，发送\(sent ? "成功" : "未完成")")
+                if media.projectedVideo.attempts >= 3 { self.backgroundVideoTimer?.cancel() }
+            }
+            self.backgroundVideoTimer = timer
+            timer.resume()
+        }
+    }
+
+    private func stopBackgroundVideoMonitor() {
+        guard let timer = backgroundVideoTimer else { return }
+        timer.cancel()
+        backgroundVideoTimer = nil
+        if let media = activeMedia {
+            let progress = media.projectedVideo
+            if let last = progress.lastFrame {
+                let gap = Int(ProcessInfo.processInfo.systemUptime - last)
+                log("结束后台监测，外接视频源 \(progress.map ? 111 : 110)，距上帧 \(gap) 秒，后台补帧请求 \(progress.attempts) 次，事件通道\(media.hasEventChannel ? "可用" : "不可用")")
+            }
+            media.projectedVideo.end()
+        }
+    }
 
     func setLocalVideoEnabled(_ enabled: Bool) {
         queue.async { [weak self] in
@@ -739,6 +784,7 @@ final class NativeReceiver {
         (try? AnnexB.units(in: accessUnit))?.contains { codec.isRandomAccess($0) } ?? false
     }
     private func stopOnQueue() {
+        stopBackgroundVideoMonitor()
         zeehoConfirmHeld = false
         DispatchQueue.main.async { [weak self] in self?.discoveryService?.stop(); self?.discoveryService = nil }
         generation = UUID(); listener?.cancel(); listener = nil
@@ -865,6 +911,10 @@ final class NativeReceiver {
                                                 useUptimeClock: configuration.usesLocalIOS16Compatibility)
                 let project: (Data, VideoCodec, Bool) -> Void = { [weak self, weak media] data, codec, keyframe in
                     guard let self, let media else { return }
+                    let isMap = media.browserScreens?.showingMap == true
+                    if media.projectedVideo.received(map: isMap, now: ProcessInfo.processInfo.systemUptime) {
+                        self.log("后台外接视频源 \(isMap ? 111 : 110) 再次收到帧")
+                    }
                     if configuration.zeehoAddress != nil {
                         if configuration.zeehoProfile == .zeeho62 { self.zeeho62.append(data, codec: codec, keyframe: keyframe) }
                         else { self.zeeho.append(data, codec: codec, keyframe: keyframe) }

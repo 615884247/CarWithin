@@ -4,7 +4,46 @@ import Foundation
 import CryptoKit
 import AVFoundation
 
+/// Runs on the receiver queue. Only count the stream actually passed to external outputs.
+/// A static map may legitimately be quiet. Bound requests and never restart the session here.
+struct BackgroundVideoProgress {
+    private(set) var lastFrame: TimeInterval?
+    private(set) var map = false
+    private(set) var attempts = 0
+    private var nextCheck: TimeInterval = .infinity
+    private var awaitingFrame = false
+
+    mutating func begin(now: TimeInterval) {
+        attempts = 0
+        nextCheck = now + 5
+        awaitingFrame = false
+    }
+
+    mutating func end() {
+        nextCheck = .infinity
+        awaitingFrame = false
+    }
+
+    mutating func received(map: Bool, now: TimeInterval) -> Bool {
+        let resumed = awaitingFrame && self.map == map
+        self.map = map
+        lastFrame = now
+        awaitingFrame = false
+        return resumed
+    }
+
+    mutating func needsKeyFrame(map: Bool, now: TimeInterval) -> Bool {
+        guard attempts < 3, now >= nextCheck, let lastFrame, now - lastFrame >= 5,
+              self.map == map else { return false }
+        attempts += 1
+        nextCheck = now + (attempts == 1 ? 10 : 20)
+        awaitingFrame = true
+        return true
+    }
+}
+
 final class CarPlayMediaSession {
+    var projectedVideo = BackgroundVideoProgress()
     /// Shared by media instances on one pair-verified RTSP connection, including full TEARDOWN.
     final class VerifiedMediaStreams {
         enum Refusal: Error { case reusedID, exhausted }
@@ -188,12 +227,12 @@ final class CarPlayMediaSession {
         return listener.port
     }
 
-    func requestMapKeyFrame() {
+    @discardableResult func requestMapKeyFrame() -> Bool {
         let now = ProcessInfo.processInfo.systemUptime
-        guard mapConnection != nil, now - lastMapRequest >= 0.5 else { return }
-        if sendCommand(["type": "forceKeyFrame", "params": ["uuid": Self.mapUUID]], label: "副屏关键帧") {
-            lastMapRequest = now
-        }
+        guard mapConnection != nil, now - lastMapRequest >= 0.5,
+              sendCommand(["type": "forceKeyFrame", "params": ["uuid": Self.mapUUID]], label: "副屏关键帧") else { return false }
+        lastMapRequest = now
+        return true
     }
 
     private func stopMap(resume: Bool = true) {
@@ -341,6 +380,7 @@ final class CarPlayMediaSession {
         flushNightMode()
         armFirstVideoRecovery()
     }
+    var hasProjectedVideoConnection: Bool { browserScreens?.showingMap == true ? mapConnection != nil : video != nil }
     var hasEventChannel: Bool { event != nil && eventCipher != nil }
     /// Full multitouch state: every slot is reported each time; missing slots report up.
     func touch(_ contacts: [CarPlayInfo.TouchContact]) {
