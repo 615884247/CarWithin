@@ -1,61 +1,6 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    "识别当前 Wi-Fi 仪表": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Identify dashboard on this Wi-Fi"
-          }
-        }
-      }
-    },
-    "正在识别仪表…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Looking for a dashboard…"
-          }
-        }
-      }
-    },
-    "连接 Wi-Fi 时建议预设": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suggest a preset on Wi-Fi connection"
-          }
-        }
-      }
-    },
-    "未识别到仪表": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No dashboard identified"
-          }
-        }
-      }
-    },
-    "请连接仪表 Wi-Fi 并打开投屏页。没有可识别应答时，请手动选择「当前输出」。": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Join the dashboard Wi-Fi and open its projection screen. If there is no recognizable response, select Current Output manually."
-          }
-        }
-      }
-    },
     "收到九号仪表应答": {
       "extractionState": "manual",
       "localizations": {
@@ -100,13 +45,13 @@
         }
       }
     },
-    "在前台识别当前 Wi-Fi 的仪表，确认后切换。已选导入预设或开启仪表自动启动时，仅手动识别。": {
+    "打开 App 或切换 Wi-Fi 时自动识别仪表。发现匹配的预设后，确认才会切换。": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Looks for a dashboard on your current Wi-Fi while the app is in the foreground. Confirm to switch. With an imported preset or dashboard auto-start enabled, check manually."
+            "value": "Checks for dashboards when you open the app or change Wi-Fi networks. Confirm before switching presets."
           }
         }
       }

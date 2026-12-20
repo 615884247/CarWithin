@@ -235,10 +235,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private let connectionAutoStartSwitch = UISwitch()
     private var instrumentAutoStartTimer: Timer?
     private var instrumentAutoStartProbing = false
-    private let suggestInstrumentSwitch = UISwitch()
+    private var instrumentProbe: NinebotOutput.DiscoveryProbe?
     private var instrumentScan: ZeehoDiscovery?
     private var instrumentNetwork = UUID()
-    private var suggestedNetwork: String?
+    private var lastSuggestion: (address: String, options: Set<Int>)?
     private weak var instrumentPrompt: UIAlertController?
     private var instrumentAutoStartSuppressed: String?
     private var instrumentAutoStartGeneration = UUID()
@@ -1406,10 +1406,11 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             refreshScreenMenu()
         }
         #endif
-        wifiPathMonitor.pathUpdateHandler = { [weak self] _ in
+        wifiPathMonitor.pathUpdateHandler = { [weak self] path in
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.invalidateInstrumentScan()
+                if path.status != .satisfied { self.lastSuggestion = nil }
                 self.refreshNetworkAddresses()
                 self.scheduleInstrumentSuggestion()
             }
@@ -2918,7 +2919,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         bluetoothSetupSwitch.isEnabled = value
         transportProbeButton.isEnabled = value
         headUnitOutput.isEnabled = value
-        suggestInstrumentSwitch.isEnabled = value
         vogeTestPatternButton.isEnabled = value
         zeehoAddressField.isEnabled = value
         zeehoSEPlusAddressField.isEnabled = value
@@ -3150,6 +3150,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
     @objc private func backgrounded() {
         invalidateInstrumentScan()
+        lastSuggestion = nil
         stopVogeTestPattern()
         instrumentAutoStartGeneration = UUID()
         instrumentAutoStartTimer?.invalidate(); instrumentAutoStartTimer = nil
@@ -3255,8 +3256,7 @@ extension ReceiverViewController {
         ]
         headUnitOutput.groups = brands.map { ChoiceMenu.Group(title: $0.0, indices: $0.1.map(\.menuIndex)) }
 
-        suggestInstrumentSwitch.isOn = UserDefaults.standard.bool(forKey: "suggestInstrumentOnWiFi")
-        suggestInstrumentSwitch.addTarget(self, action: #selector(suggestInstrumentChanged), for: .valueChanged)
+
         let automaticStartEnabled = UserDefaults.standard.bool(forKey: "experimentalInstrumentAutoStart")
         for control in [instrumentAutoStartSwitch, connectionAutoStartSwitch] {
             control.isOn = automaticStartEnabled
@@ -3742,49 +3742,43 @@ extension ReceiverViewController {
     }
 
     // Discovery only proposes built-in outputs. Never write a peer address or start a session.
-    @objc private func suggestInstrumentChanged() {
-        UserDefaults.standard.set(suggestInstrumentSwitch.isOn, forKey: "suggestInstrumentOnWiFi")
-        invalidateInstrumentScan()
-        suggestedNetwork = nil
-        reloadVisibleSettings()
-        scheduleInstrumentSuggestion()
-    }
-
     private func invalidateInstrumentScan() {
         instrumentNetwork = UUID()
+        instrumentProbe?.cancel()
+        instrumentProbe = nil
         instrumentScan?.stop()
-        if instrumentScan != nil { instrumentScan = nil; reloadVisibleSettings() }
-        instrumentPrompt?.dismiss(animated: false)
-        instrumentPrompt = nil
-        if ReceiverConfiguration.wifiIPv4Address() != suggestedNetwork { suggestedNetwork = nil }
+        instrumentScan = nil
+        if let prompt = instrumentPrompt {
+            lastSuggestion = nil
+            prompt.dismiss(animated: false)
+            instrumentPrompt = nil
+        }
     }
 
-    private func scheduleInstrumentSuggestion() {
-        guard suggestInstrumentSwitch.isOn else { return }
+    private func scheduleInstrumentSuggestion(attempt: Int = 0) {
+        guard !running, !waitingForNetwork else { return }
         let network = instrumentNetwork
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-            guard let self, self.suggestInstrumentSwitch.isOn, network == self.instrumentNetwork else { return }
-            self.scanInstrument(manual: false)
+            guard let self, network == self.instrumentNetwork else { return }
+            self.scanInstrument(attempt: attempt)
         }
     }
 
-    private func scanInstrument(manual: Bool) {
-        guard !running, !waitingForNetwork, instrumentScan == nil, !instrumentAutoStartProbing,
-              UIApplication.shared.applicationState == .active,
+    private func scanInstrument(attempt: Int) {
+        guard !running, !waitingForNetwork, instrumentScan == nil, instrumentPrompt == nil,
+              modeControl.selectedSegmentIndex == 1, UIApplication.shared.applicationState == .active else { return }
+        // Allow DHCP and any auto-start already in progress to finish. Never poll indefinitely.
+        guard !instrumentAutoStartProbing, let local = ReceiverConfiguration.wifiIPv4Address(),
               let presenter = settingsNavigation?.topViewController ?? (presentedViewController == nil ? self : nil),
-              presenter.viewIfLoaded?.window != nil, presenter.presentedViewController == nil else { return }
-        guard let local = ReceiverConfiguration.wifiIPv4Address() else {
-            if manual { alert(CWL("未连接 Wi-Fi"), CWL("请先连接仪表 Wi-Fi。")) }
+              presenter === self || presenter === settingsNavigation?.viewControllers.first,
+              presenter.viewIfLoaded?.window != nil, presenter.presentedViewController == nil else {
+            if attempt < 5 { scheduleInstrumentSuggestion(attempt: attempt + 1) }
             return
         }
-        guard manual || (presenter === self || presenter === settingsNavigation?.viewControllers.first),
-              manual || (suggestedNetwork != local && importedVehicle == nil &&
-                         modeControl.selectedSegmentIndex == 1 && !instrumentAutoStartSwitch.isOn) else { return }
         let network = instrumentNetwork
         let original = headUnitOutput.selectedSegmentIndex
         let scan = ZeehoDiscovery()
         instrumentScan = scan
-        reloadVisibleSettings()
         var wifiHint: InstrumentHint?
         let permission = locationManager.authorizationStatus
         if canDetectWiFiName && (permission == .authorizedWhenInUse || permission == .authorizedAlways) {
@@ -3805,19 +3799,21 @@ extension ReceiverViewController {
             }.compactMap(InstrumentHint.advertised)
             let target = InstrumentHint.heartbeatTarget(localIP: local)
             let name = wifiHint
+            let probe = NinebotOutput.DiscoveryProbe()
+            self.instrumentProbe = probe
             DispatchQueue.global(qos: .utility).async {
                 var reply: NinebotOutput.Mode?
                 if hints.isEmpty, let target, TailingDiscovery.isOnSameSubnet(localIP: local, peerIP: target.host) {
-                    reply = NinebotOutput.identifyInstrument(localIP: local, targetIP: target.host, jpeg: target.jpeg)
+                    reply = NinebotOutput.identifyInstrument(localIP: local, targetIP: target.host, jpeg: target.jpeg, discovery: probe)
                 }
                 let mode = reply
                 DispatchQueue.main.async { [weak self, weak scan, weak presenter] in
                     guard let self, let scan, self.instrumentScan === scan else { return }
                     self.instrumentScan = nil
-                    self.reloadVisibleSettings()
+                    self.instrumentProbe = nil
                     guard let presenter, presenter.viewIfLoaded?.window != nil, presenter.presentedViewController == nil,
                           self.canSuggest(network: network, local: local, original: original) else { return }
-                    self.showInstrumentSuggestions(mode: mode, hints: hints, wifi: name, manual: manual,
+                    self.showInstrumentSuggestions(mode: mode, hints: hints, wifi: name,
                                                    presenter: presenter, network: network, local: local, original: original)
                 }
             }
@@ -3825,7 +3821,7 @@ extension ReceiverViewController {
     }
 
     private func showInstrumentSuggestions(mode: NinebotOutput.Mode?, hints: [InstrumentHint], wifi name: InstrumentHint?,
-                                           manual: Bool, presenter: UIViewController, network: UUID, local: String, original: Int) {
+                                           presenter: UIViewController, network: UUID, local: String, original: Int) {
         var options: [HeadUnitOutput] = []
         if let mode {
             switch mode {
@@ -3838,12 +3834,10 @@ extension ReceiverViewController {
                 for output in self.suggestedOutputs(hint) where !options.contains(output) { options.append(output) }
             }
         }
-        guard !options.isEmpty else {
-            if manual { self.alert(CWL("未识别到仪表"), CWL("请连接仪表 Wi-Fi 并打开投屏页。没有可识别应答时，请手动选择「当前输出」。")) }
-            return
-        }
-        if !manual && options.contains(self.outputMode) { return }
-        suggestedNetwork = local
+        guard !options.isEmpty, !options.contains(outputMode) else { return }
+        let ids = Set(options.map(\.rawValue))
+        guard lastSuggestion?.address != local || lastSuggestion?.options != ids else { return }
+        lastSuggestion = (local, ids)
         let title = mode != nil ? CWL("收到九号仪表应答") : hints.isEmpty ? CWL("根据 Wi-Fi 名称推荐") : CWL("发现仪表广播")
         let sheet = UIAlertController(title: title, message: CWL("请核对车型和尺寸。点击切换输出，保留原有自动启动设置。"), preferredStyle: .actionSheet)
         for option in options {
@@ -4081,13 +4075,6 @@ extension ReceiverViewController {
             }
             connection.append(.page(CWL("Wi-Fi 预设"), icon: ("list.bullet", .systemBlue), detail: { WiFiPresetStore.selected()?.ssid ?? CWL("未选择") }) { [unowned self] in self.presetsPage() })
             connection.append(.control(CWL("当前输出"), icon: ("point.3.connected.trianglepath.dotted", .systemIndigo), headUnitOutput))
-            if !running && !waitingForNetwork {
-                connection.append(.action(instrumentScan == nil ? CWL("识别当前 Wi-Fi 仪表") : CWL("正在识别仪表…"),
-                                          icon: ("dot.radiowaves.left.and.right", .systemBlue)) { [weak self] in
-                    self?.scanInstrument(manual: true)
-                })
-                connection.append(.control(CWL("连接 Wi-Fi 时建议预设"), icon: ("wand.and.stars", .systemIndigo), suggestInstrumentSwitch))
-            }
             if supportsNinebotVehicle {
                 connection.append(.page(CWL("车辆配对"), icon: ("scooter", .systemBlue), detail: { [unowned self] in
                     self.ninebotVehicle?.garage.selected?.name ?? CWL("未选车辆")
@@ -4099,8 +4086,7 @@ extension ReceiverViewController {
                 connection.append(.page(CWL("HTTPS 设置"), icon: ("lock.shield", .systemBlue)) { [unowned self] in self.httpsSettingsPage() })
             }
             return [
-                SettingsSection(CWL("连接与输出"), footer: suggestInstrumentSwitch.isOn && !running && !waitingForNetwork
-                    ? CWL("在前台识别当前 Wi-Fi 的仪表，确认后切换。已选导入预设或开启仪表自动启动时，仅手动识别。") : nil, connection),
+                SettingsSection(CWL("连接与输出"), footer: CWL("打开 App 或切换 Wi-Fi 时自动识别仪表。发现匹配的预设后，确认才会切换。"), connection),
                 SettingsSection("CarPlay", footer: CWL("停止投屏后可切换。纯地图只影响外接画面，请在手机上操作。等待副屏或副屏断开时显示主屏。"), [
                     .page(CWL("画面"), icon: ("rectangle.on.rectangle", .systemGreen), detail: { [unowned self] in
                         if self.outputMode.isZXMoto { return "800×400 · H.264 · 30 FPS" }

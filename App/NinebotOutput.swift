@@ -23,16 +23,41 @@ final class NinebotOutput {
         probe(localIP: localIP, targetIP: targetIP, mode: mode, requireExactMode: true) != nil
     }
 
-    /// The 5 and 7 inch units take the same request. Only the latter includes a conversation ID.
-    static func identifyInstrument(localIP: String, targetIP: String, jpeg: Bool) -> Mode? {
-        probe(localIP: localIP, targetIP: targetIP, mode: jpeg ? .fourThreeInch : .fiveInch, requireExactMode: false)
+    /// Discovery borrows the projection port. Cancel must release it before a manual start.
+    final class DiscoveryProbe: @unchecked Sendable {
+        private let lock = NSLock()
+        private var socket: NinebotUDPSocket?
+        private var cancelled = false
+
+        func open(localIP: String, targetIP: String) throws -> NinebotUDPSocket {
+            lock.lock()
+            defer { lock.unlock() }
+            guard !cancelled, socket == nil else { throw NinebotSocketError.closed }
+            let port = NinebotH264Packetizer.controlPort
+            let value = try NinebotUDPSocket(localIP: localIP, localPort: port, remoteIP: targetIP, remotePort: port)
+            socket = value
+            return value
+        }
+
+        func cancel() {
+            lock.lock()
+            defer { lock.unlock() }
+            cancelled = true
+            socket?.close()
+            socket = nil
+        }
     }
 
-    private static func probe(localIP: String, targetIP: String, mode: Mode, requireExactMode: Bool) -> Mode? {
+    /// The 5 and 7 inch units take the same request. Only the latter includes a conversation ID.
+    static func identifyInstrument(localIP: String, targetIP: String, jpeg: Bool, discovery: DiscoveryProbe = DiscoveryProbe()) -> Mode? {
+        probe(localIP: localIP, targetIP: targetIP, mode: jpeg ? .fourThreeInch : .fiveInch, requireExactMode: false, discovery: discovery)
+    }
+
+    private static func probe(localIP: String, targetIP: String, mode: Mode, requireExactMode: Bool,
+                              discovery: DiscoveryProbe = DiscoveryProbe()) -> Mode? {
         do {
-            let port = NinebotH264Packetizer.controlPort
-            let socket = try NinebotUDPSocket(localIP: localIP, localPort: port, remoteIP: targetIP, remotePort: port)
-            defer { socket.close() }
+            let socket = try discovery.open(localIP: localIP, targetIP: targetIP)
+            defer { discovery.cancel() }
             let counter = UInt32.random(in: 1...UInt32.max)
             let packet = mode == .fourThreeInch ? NinebotJPEGPacketizer.heartbeat(counter: counter)
                                                : NinebotH264Packetizer.heartbeat(counter: counter)
