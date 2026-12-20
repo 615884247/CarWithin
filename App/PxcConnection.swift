@@ -312,7 +312,7 @@ final class PxcConnection: @unchecked Sendable {
     private func probe() throws {
         var lastError: Error?
         for attempt in 1...4 {
-            if try waitForNS150LAIdentity(until: Date()) { return }
+            if variant == .nwt150Pro2025, try waitForInstrumentIdentity(until: Date()) { return }
             do {
                 let socket = try TailingSocket.create()
                 defer { socket.close() }
@@ -320,18 +320,22 @@ final class PxcConnection: @unchecked Sendable {
                 try exchangeProbe(on: socket, attempt: attempt)
                 return
             } catch {
-                if try waitForNS150LAIdentity(until: Date()) { return }
+                if variant == .nwt150Pro2025, try waitForInstrumentIdentity(until: Date()) { return }
                 lastError = error
                 log("\(dashboard) 探测仪表\(targetIP):\(Port.probe) 第 \(attempt) 次失败：\(error.localizedDescription)")
                 if let tailing = error as? TailingError, case .system(_, let code) = tailing, code == EPERM {
                     log("系统拒绝访问局域网（EPERM）。请到 iPhone「设置 → 隐私与安全性 → 本地网络」把 CarWithin 打开后重试。")
                 }
                 if attempt < 4 {
-                    if try waitForNS150LAIdentity(until: Date().addingTimeInterval(1.2)) { return }
+                    if variant == .nwt150Pro2025 {
+                        if try waitForInstrumentIdentity(until: Date().addingTimeInterval(1.2)) { return }
+                    } else {
+                        Thread.sleep(forTimeInterval: 1.2)
+                    }
                 }
             }
         }
-        if try waitForNS150LAIdentity(until: Date()) { return }
+        if variant == .nwt150Pro2025, try waitForInstrumentIdentity(until: Date()) { return }
         throw lastError ?? TailingError.timeout("探测仪表")
     }
 
@@ -354,7 +358,7 @@ final class PxcConnection: @unchecked Sendable {
     private func wakeNS150LA(until deadline: Date) throws {
         var attempt = 0
         var lastError: Error?
-        while try !waitForNS150LAIdentity(until: Date()), deadline.timeIntervalSinceNow > 0 {
+        while try !waitForInstrumentIdentity(until: Date()), deadline.timeIntervalSinceNow > 0 {
             attempt += 1
             let nextProbe = min(deadline, Date().addingTimeInterval(2))
             do {
@@ -365,21 +369,21 @@ final class PxcConnection: @unchecked Sendable {
                 try exchangeProbe(on: socket, attempt: attempt, deadline: nextProbe)
                 return
             } catch {
-                if try waitForNS150LAIdentity(until: Date()) { return }
+                if try waitForInstrumentIdentity(until: Date()) { return }
                 if let tailing = error as? TailingError, case .system(_, let code) = tailing,
                    code == EPERM || code == EADDRNOTAVAIL { throw error }
                 lastError = error
                 log("\(dashboard) 唤醒探测 \(localIP) → \(targetIP):\(probePort) 第 \(attempt) 次失败：\(error.localizedDescription)")
-                if try waitForNS150LAIdentity(until: nextProbe) { return }
+                if try waitForInstrumentIdentity(until: nextProbe) { return }
             }
         }
-        if try waitForNS150LAIdentity(until: Date()) { return }
+        if try waitForInstrumentIdentity(until: Date()) { return }
         throw lastError ?? TailingError.timeout("唤醒探测 10930")
     }
 
     /// The instrument may connect before its wake response reaches us. Only a completed
     /// identity exchange counts here; the idle 10922 push socket cannot satisfy the wait.
-    private func waitForNS150LAIdentity(until deadline: Date) throws -> Bool {
+    private func waitForInstrumentIdentity(until deadline: Date) throws -> Bool {
         condition.lock()
         defer { condition.unlock() }
         while huid == nil && !closed && failure == nil {
