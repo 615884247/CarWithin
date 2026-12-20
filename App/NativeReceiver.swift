@@ -119,7 +119,8 @@ final class NativeReceiver {
     private var receivedBrowserVideo = false
     var onAirPlayReady: ((UUID) -> Void)?
     var onVideoOutputState: ((String) -> Void)?
-    var onFailure: (() -> Void)?
+    enum Failure { case defunctListener, other }
+    var onFailure: ((Failure) -> Void)?
     var onInstrumentRecoveryExpired: ((ReconnectingInstrument) -> Void)?
 
     /// BMS updates are serialized with output startup; CoreGraphics images are
@@ -499,7 +500,12 @@ final class NativeReceiver {
                         self.log(CWL("端口 {1} 已被占用，正在申请可用端口", [String(describing: port!)]))
                         candidate.cancel(); self.listener = nil
                         self.listen(configuration: configuration, identity: identity, port: nil, onReady: onReady)
-                    } else { self.fail(CWL("监听器失败：{1}", [String(describing: error.localizedDescription)])) }
+                    } else {
+                        let reason: Failure
+                        if case .dns(-65569) = error { reason = .defunctListener } // kDNSServiceErr_DefunctConnection
+                        else { reason = .other }
+                        self.fail(CWL("监听器失败：{1}", [error.localizedDescription]), reason: reason)
+                    }
                 default: break
                 }
             }
@@ -545,9 +551,13 @@ final class NativeReceiver {
         }
     }
 
-    private func fail(_ message: String) {
+    private func fail(_ message: String, reason: Failure = .other) {
         log(message); stopOnQueue()
-        DispatchQueue.main.async { [weak self] in self?.onFailure?() }
+        let stopped = generation
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.generation == stopped else { return }
+            self.onFailure?(reason)
+        }
     }
     func replyToCarLinkPairing(_ value: String, request: UUID) {
         queue.async { [weak self] in self?.carLinkDirect.reply(value, to: request) }

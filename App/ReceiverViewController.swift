@@ -120,6 +120,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private var screenAdaptation: DispatchWorkItem?
     /// Automatic restarts for lighter settings in this connection; at most two.
     private var autoRestarts = 0
+    private var listenerRetries: [TimeInterval] = []
     /// 0 = normal, 1 = 30 FPS, 2 = also at most 720p. Raised by CWL("自动重启") when a browser keeps hitching.
     private var lightLevel = 0
     private var restartingAutomatically = false
@@ -1332,7 +1333,17 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         pictureInPicture.onRestore = { [weak self] in
             self?.hideFullscreen()
         }
-        receiver.onFailure = { [weak self] in self?.stop() }
+        receiver.onFailure = { [weak self] reason in
+            guard let self, self.running else { return }
+            let now = ProcessInfo.processInfo.systemUptime
+            self.listenerRetries.removeAll { now - $0 >= 60 }
+            guard reason == .defunctListener, self.outputMode == .browser,
+                  self.modeControl.selectedSegmentIndex == 1, self.videoOutputSwitch.isOn,
+                  self.listenerRetries.count < 2 else { self.stop(); return }
+            self.listenerRetries.append(now)
+            self.browserBackgroundRecovery = .awaitingVideo
+            self.restartCarPlay(reason: CWL("浏览器投屏监听失效，正在恢复连接"), preservingBackgroundAudio: true)
+        }
         receiver.onInstrumentRecoveryExpired = { [weak self] instrument in
             guard let self, self.running,
                   (instrument == .cfmoto && self.outputMode.cfmoto) ||
@@ -2391,6 +2402,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 videoOutputPort: outputPort, secureVideoOutputPort: httpsPort,
                 deviceID: ReceiverConfiguration.persistentDeviceID())
             if !restartingAutomatically {
+                listenerRetries.removeAll()
                 autoRestarts = 0; lightLevel = 0; reportedScreen = nil; primaryViewer = nil
                 browserBackgroundRecovery = .ready
                 instrumentSourceRecovery = nil
