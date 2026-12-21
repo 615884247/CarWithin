@@ -38,7 +38,7 @@
 - Improves local CarPlay startup after switching Wi-Fi, with address stabilization and bounded retry while waiting for the control connection.
 - Detects compatible dashboards on the current Wi-Fi and suggests a preset once per app launch, requiring confirmation before switching.
 - Adds QR import from Photos and negotiated canvas selection, and improves screen, lock-screen, Kove and Wuyang-Honda recovery.
-- Experimental factory-head-unit ICCOA CarLink connection obtains hotspot credentials via BLE and selects or updates Wi-Fi presets. Vehicle video and reconnection still need validation.
+- Experimental factory-head-unit CarLink connection obtains hotspot credentials via BLE and selects or updates Wi-Fi presets. Vehicle video and reconnection still need validation.
 - For earlier releases, see the [release changelog](CHANGELOG.en.md).
 
 </details>

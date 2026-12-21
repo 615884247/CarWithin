@@ -9,7 +9,7 @@ For release packages, checksums, and full release assets, see [GitHub Releases](
 - Improves Wi-Fi address stabilization, startup recovery after network changes, and bounded control connection retry.
 - Adds automatic dashboard suggestions, preset QR import from Photos, negotiated source canvas and screen recovery improvements.
 - Updates selected Kove and Wuyang-Honda dashboards, adds experimental NWZ150 and optional touch return.
-- Experimental factory ICCOA setup supports BLE network negotiation and Wi-Fi preset selection or updates. Vehicle video and reconnection require verification.
+- Experimental factory CarLink setup supports BLE network negotiation and Wi-Fi preset selection or updates. Vehicle video and reconnection require verification.
 - Version 1.2.1 (29) remains a prerelease. Initial startup after changing Wi-Fi can still require retry.
 
 ## 1.2.0 Updates
