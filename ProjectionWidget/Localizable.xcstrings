@@ -2,7 +2,7 @@
   "sourceLanguage": "en",
   "strings": {
   "Battery status": {
-    "localizations": {
+    "localizations": {"it":{"stringUnit":{"state":"translated","value":"Stato batteria"}},
       "zh-Hans": {
         "stringUnit": {
           "state": "translated",
@@ -12,7 +12,7 @@
     }
   },
   "Waiting for battery data": {
-    "localizations": {
+    "localizations": {"it":{"stringUnit":{"state":"translated","value":"In attesa dei dati della batteria"}},
       "zh-Hans": {
         "stringUnit": {
           "state": "translated",
@@ -22,7 +22,7 @@
     }
   },
   "Waiting": {
-    "localizations": {
+    "localizations": {"it":{"stringUnit":{"state":"translated","value":"In attesa"}},
       "zh-Hans": {
         "stringUnit": {
           "state": "translated",
@@ -31,9 +31,9 @@
       }
     }
   },
-    "CarPlay video active": { "localizations": { "zh-Hans": { "stringUnit": { "state": "translated", "value": "CarPlay 画面已就绪" } } } },
-    "Connecting": { "localizations": { "zh-Hans": { "stringUnit": { "state": "translated", "value": "连接中" } } } },
-    "Reconnecting": { "localizations": { "zh-Hans": { "stringUnit": { "state": "translated", "value": "重连中" } } } }
+    "CarPlay video active": { "localizations": {"it":{"stringUnit":{"state":"translated","value":"Video CarPlay attivo"}}, "zh-Hans": { "stringUnit": { "state": "translated", "value": "CarPlay 画面已就绪" } } } },
+    "Connecting": { "localizations": {"it":{"stringUnit":{"state":"translated","value":"Connessione"}}, "zh-Hans": { "stringUnit": { "state": "translated", "value": "连接中" } } } },
+    "Reconnecting": { "localizations": {"it":{"stringUnit":{"state":"translated","value":"Riconnessione"}}, "zh-Hans": { "stringUnit": { "state": "translated", "value": "重连中" } } } }
   },
   "version": "1.0"
 }
