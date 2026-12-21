@@ -241,8 +241,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private var instrumentProbe: NinebotOutput.DiscoveryProbe?
     private var instrumentScan: ZeehoDiscovery?
     private var instrumentNetwork = UUID()
-    private var lastSuggestion: (address: String, options: Set<Int>)?
-    private weak var instrumentPrompt: UIAlertController?
+    private var didShowInstrumentSuggestion = false
+    private weak var instrumentPrompt: UIViewController?
     private var instrumentAutoStartSuppressed: String?
     private var pendingWiFiStop = WiFiPendingStop()
     private var instrumentAutoStartGeneration = UUID()
@@ -1413,11 +1413,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             refreshScreenMenu()
         }
         #endif
-        wifiPathMonitor.pathUpdateHandler = { [weak self] path in
+        wifiPathMonitor.pathUpdateHandler = { [weak self] _ in
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.invalidateInstrumentScan()
-                if path.status != .satisfied { self.lastSuggestion = nil }
                 self.refreshNetworkAddresses()
                 self.scheduleInstrumentSuggestion()
             }
@@ -3252,7 +3251,6 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
     @objc private func backgrounded() {
         invalidateInstrumentScan()
-        lastSuggestion = nil
         stopVogeTestPattern()
         instrumentAutoStartGeneration = UUID()
         instrumentAutoStartTimer?.invalidate(); instrumentAutoStartTimer = nil
@@ -3851,23 +3849,22 @@ extension ReceiverViewController {
         instrumentScan?.stop()
         instrumentScan = nil
         if let prompt = instrumentPrompt {
-            lastSuggestion = nil
             prompt.dismiss(animated: false)
             instrumentPrompt = nil
         }
     }
 
     private func scheduleInstrumentSuggestion(attempt: Int = 0) {
-        guard !running, !waitingForNetwork else { return }
+        guard !didShowInstrumentSuggestion, !running, !waitingForNetwork else { return }
         let network = instrumentNetwork
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + (attempt == 0 ? 0.25 : 1)) { [weak self] in
             guard let self, network == self.instrumentNetwork else { return }
             self.scanInstrument(attempt: attempt)
         }
     }
 
     private func scanInstrument(attempt: Int) {
-        guard !running, !waitingForNetwork, instrumentScan == nil, instrumentPrompt == nil,
+        guard !didShowInstrumentSuggestion, !running, !waitingForNetwork, instrumentScan == nil, instrumentPrompt == nil,
               modeControl.selectedSegmentIndex == 1, UIApplication.shared.applicationState == .active else { return }
         // Allow DHCP and any auto-start already in progress to finish. Never poll indefinitely.
         guard !instrumentAutoStartProbing, let local = ReceiverConfiguration.wifiIPv4Address(),
@@ -3888,37 +3885,35 @@ extension ReceiverViewController {
                 DispatchQueue.main.async { wifiHint = network.flatMap { InstrumentHint.named($0.ssid) } }
             }
         }
-        scan.start(timeout: 2) { [weak self, weak scan, weak presenter] results in
+        let presentResult: (NinebotOutput.Mode?, [InstrumentHint]) -> Void = { [weak self, weak scan, weak presenter] mode, hints in
             guard let self, let scan, self.instrumentScan === scan else { return }
-            guard self.canSuggest(network: network, local: local, original: original),
-                  presenter?.viewIfLoaded?.window != nil else {
-                self.invalidateInstrumentScan()
-                return
-            }
+            scan.stop()
+            self.instrumentScan = nil
+            self.instrumentProbe?.cancel()
+            self.instrumentProbe = nil
+            guard let presenter, presenter.viewIfLoaded?.window != nil, presenter.presentedViewController == nil,
+                  self.canSuggest(network: network, local: local, original: original) else { return }
+            self.showInstrumentSuggestions(mode: mode, hints: hints, wifi: wifiHint,
+                                           presenter: presenter, network: network, local: local, original: original)
+        }
+        scan.start(timeout: 2) { results in
             let hints = results.filter {
                 $0.port == Int(TailingPorts.ios.announcement) && $0.host != local &&
                     TailingDiscovery.isOnSameSubnet(localIP: local, peerIP: $0.host)
             }.compactMap(InstrumentHint.advertised)
-            let target = InstrumentHint.heartbeatTarget(localIP: local)
-            let name = wifiHint
-            let probe = NinebotOutput.DiscoveryProbe()
-            self.instrumentProbe = probe
-            DispatchQueue.global(qos: .utility).async {
-                var reply: NinebotOutput.Mode?
-                if hints.isEmpty, let target, TailingDiscovery.isOnSameSubnet(localIP: local, peerIP: target.host) {
-                    reply = NinebotOutput.identifyInstrument(localIP: local, targetIP: target.host, jpeg: target.jpeg, discovery: probe)
-                }
-                let mode = reply
-                DispatchQueue.main.async { [weak self, weak scan, weak presenter] in
-                    guard let self, let scan, self.instrumentScan === scan else { return }
-                    self.instrumentScan = nil
-                    self.instrumentProbe = nil
-                    guard let presenter, presenter.viewIfLoaded?.window != nil, presenter.presentedViewController == nil,
-                          self.canSuggest(network: network, local: local, original: original) else { return }
-                    self.showInstrumentSuggestions(mode: mode, hints: hints, wifi: name,
-                                                   presenter: presenter, network: network, local: local, original: original)
-                }
-            }
+            presentResult(nil, hints)
+        }
+
+        // The UDP check only contacts a known peer and requires a matching reply.
+        // Run it alongside Bonjour so Ninebot need not wait for its timeout.
+        guard let target = InstrumentHint.heartbeatTarget(localIP: local),
+              TailingDiscovery.isOnSameSubnet(localIP: local, peerIP: target.host) else { return }
+        let probe = NinebotOutput.DiscoveryProbe()
+        instrumentProbe = probe
+        DispatchQueue.global(qos: .utility).async {
+            guard let mode = NinebotOutput.identifyInstrument(localIP: local, targetIP: target.host,
+                                                              jpeg: target.jpeg, discovery: probe) else { return }
+            DispatchQueue.main.async { presentResult(mode, []) }
         }
     }
 
@@ -3937,23 +3932,30 @@ extension ReceiverViewController {
             }
         }
         guard !options.isEmpty, !options.contains(outputMode) else { return }
-        let ids = Set(options.map(\.rawValue))
-        guard lastSuggestion?.address != local || lastSuggestion?.options != ids else { return }
-        lastSuggestion = (local, ids)
-        let title = mode != nil ? CWL("收到九号仪表应答") : hints.isEmpty ? CWL("根据 Wi-Fi 名称推荐") : CWL("发现仪表广播")
-        let sheet = UIAlertController(title: title, message: CWL("请核对车型和尺寸。点击切换输出，保留原有自动启动设置。"), preferredStyle: .actionSheet)
-        for option in options {
-            sheet.addAction(UIAlertAction(title: option.title, style: .default) { [weak self] _ in
-                guard let self, self.canSuggest(network: network, local: local, original: original) else { return }
-                self.instrumentPrompt = nil
-                self.headUnitOutput.selectedSegmentIndex = option.menuIndex
-                self.headUnitOutputChanged()
-            })
+        guard !didShowInstrumentSuggestion else { return }
+        let source = mode != nil ? CWL("收到九号仪表应答") : hints.isEmpty ? CWL("根据 Wi-Fi 名称推荐") : CWL("发现仪表广播")
+        let page = SettingsPageController(title: CWL("仪表预设推荐")) { [weak self] in
+            let rows = options.map { option in
+                SettingsRow.action(option.title, icon: ("gauge.with.dots.needle.67percent", .systemBlue)) { [weak self] in
+                    guard let self, self.canSuggest(network: network, local: local, original: original) else { return }
+                    self.instrumentPrompt?.dismiss(animated: true)
+                    self.instrumentPrompt = nil
+                    self.headUnitOutput.selectedSegmentIndex = option.menuIndex
+                    self.headUnitOutputChanged()
+                }
+            }
+            return [SettingsSection(source, footer: CWL("请选择与你的仪表尺寸相符的预设。"), rows)]
         }
-        sheet.addAction(UIAlertAction(title: CWL("取消"), style: .cancel))
-        sheet.popoverPresentationController?.sourceView = presenter.view
-        sheet.popoverPresentationController?.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
-        self.instrumentPrompt = sheet
+        page.navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in
+            self?.instrumentPrompt?.dismiss(animated: true)
+        })
+        let sheet = UINavigationController(rootViewController: page)
+        sheet.modalPresentationStyle = .pageSheet
+        sheet.sheetPresentationController?.detents = options.count <= 2 ? [.medium(), .large()] : [.large()]
+        sheet.sheetPresentationController?.prefersGrabberVisible = true
+        didShowInstrumentSuggestion = true
+        instrumentPrompt = sheet
+        log("已推荐仪表预设：\(source)，候选 \(options.count) 项")
         presenter.present(sheet, animated: true)
     }
 
