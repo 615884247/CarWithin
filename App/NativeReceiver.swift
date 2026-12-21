@@ -527,6 +527,7 @@ final class NativeReceiver {
                 }
                 self.carLinkDirect.onTouches = { [weak self] in self?.touches(source: "carlink-direct", $0) }
                 self.carLinkDirect.onControl = { [weak self] in self?.press($0) }
+                self.carLinkDirect.onLog = { [weak self] in self?.log($0) }
                 self.carLinkDirect.onKeyframe = { [weak self] in self?.requestKeyFrame(reason: CWL("CarLink 直连")) }
                 self.carLinkDirect.start(headUnit: address, localIP: localIP, fps: configuration.maxFPS)
             } else if configuration.carLinkHeadUnitAddress != nil {
@@ -633,7 +634,8 @@ final class NativeReceiver {
                     switch update {
                     case .ready:
                         self.log(CWL("收到控制连接"))
-                        if configuration.usesLocalIOS16Compatibility, self.generation == generation {
+                        if (configuration.usesLocalIOS16Compatibility || configuration.retriesLocalSourceAfterWiFiChange || configuration.carLinkVehiclePort != nil),
+                           self.generation == generation {
                             self.reportStartupMilestone(.controlTCP)
                         }
                         self.receive(connection, id: id, state: state, configuration: configuration, identity: identity)

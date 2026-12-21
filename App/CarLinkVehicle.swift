@@ -48,6 +48,7 @@ final class CarLinkVehicle {
     private var parameterSets = VideoParameterSets(codec: .h264)
     private var sentFormat = false
     private var waitingForKeyframe = true
+    private var loggedFirstVideo = false
     private var failed = false
     private var openingPairingChannel = true
     private var headUnitAddress = ""
@@ -172,6 +173,7 @@ final class CarLinkVehicle {
         pairingID = nil
         parameterSets = VideoParameterSets(codec: .h264)
         waitingForKeyframe = true
+        loggedFirstVideo = false
         sentFormat = false
         failed = false
         openingPairingChannel = true
@@ -237,6 +239,10 @@ final class CarLinkVehicle {
             cw_vehicle_video(session, data.bindMemory(to: UInt8.self).baseAddress, data.count, pts, keyframe)
         }
         waitingForKeyframe = false
+        if !loggedFirstVideo {
+            loggedFirstVideo = true
+            onDiagnostic?("CarLink：首个实际 H.264 访问单元已交给媒体发送端，\(bytes.count) 字节，关键帧=\(keyframe)。")
+        }
     }
     private func poll() {
         guard let session else { return }

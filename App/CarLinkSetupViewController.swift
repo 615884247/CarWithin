@@ -20,6 +20,7 @@ struct CarLinkPreparedNetwork {
 final class CarLinkSetupViewController: UITableViewController {
     /// 准备结果只回调一次；调用方负责接入已有 CarLink 会话，不在此页面启动另一套媒体栈。
     var onPrepared: ((CarLinkPreparedNetwork) -> Void)?
+    var onNetworkReceived: ((CarLinkNetworkBootstrap) -> Void)?
     var onCancelled: (() -> Void)? // 用户取消后通知上层抑制自动重开页面，不改变配对记录。
     private let discovery: CarLinkDiscovery
     private var observations = Set<AnyCancellable>()  // 页面持有订阅，销毁时取消，不跨页面回调。
@@ -91,8 +92,9 @@ final class CarLinkSetupViewController: UITableViewController {
         }.store(in: &observations)
         discovery.$busy.sink { [weak self] _ in self?.refreshSoon() }.store(in: &observations)
         discovery.$networkBootstrap.sink { [weak self] parameters in
-            guard let self, let parameters else { return }
+            guard let self, !self.finished, let parameters else { return }
             self.network = parameters
+            self.onNetworkReceived?(parameters)
             self.credentialDeadline = ProcessInfo.processInfo.systemUptime + 90
             self.message = "已收到网络参数，正在准备加入车机网络；系统无法自动加入时可手动连接。"
             self.startHandoffObservation(replyKind: parameters.kind)
