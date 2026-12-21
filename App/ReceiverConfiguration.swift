@@ -61,6 +61,8 @@ struct ReceiverConfiguration {
     var zxmotoPort: UInt16 = 11111
     var tailingPhoneInfo: TailingPhoneInfo?
     var carLinkHeadUnitAddress: String?
+    // Only a fresh BLE handoff selects the factory head-unit transport.
+    var carLinkVehiclePort: UInt16?
 
     static func validCarLinkAddress(_ address: String) -> Bool {
         var parsed = in_addr()

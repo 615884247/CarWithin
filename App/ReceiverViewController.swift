@@ -581,12 +581,14 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     private var pausesLocalPreviewWhenInactive: Bool { outputMode == .zeehoSEPlus || outputMode == .zeehoAE4i || outputMode == .zeehoAE5i || outputMode == .zeehoAE6 || outputMode == .zeehoAE3 }
     /// NS125LA 实车上，关闭音频能力时 iPhone 没有请求视频流。
     private var audioRequiredForInstrument: Bool { outputMode == .sundiroNS125LA || outputMode == .zongshenRT150E || outputMode == .ufr150vvl || outputMode.motorcycleProfile?.pxcProfile.pxcVariant == .easyConnLegacy }
+    private var carLinkHandoff: CarLinkPreparedNetwork?
     private let carLinkHeadUnitAddressField = UITextField()
     private weak var carLinkPairingAlert: UIAlertController?
     private var manualCarLinkAddress: String {
         (carLinkHeadUnitAddressField.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
     private var carLinkAddress: String {
+        if let carLinkHandoff { return carLinkHandoff.headUnitAddress }
         let manual = manualCarLinkAddress
         if !manual.isEmpty { return manual }
         let path = wifiPathMonitor.currentPath
@@ -1527,6 +1529,9 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
     }
 
     private func planDisplay(for screen: CarScreen?) -> DisplayPlan {
+        if carLinkHandoff != nil {
+            return DisplayPlan(width: 1280, height: 640, fps: 30, codec: .h264, iconWidthMM: CarPlayInfo.defaultWidthPhysicalMM)
+        }
         if let importedVehicle, importedVehicle.engine.usesDeclaredProtocol {
             let canvas = importedVehicle.initialCanvas()
             let icon = ReceiverConfiguration.iconSizes[max(0, iconSizeControl.selectedSegmentIndex)].widthMM
@@ -1993,7 +1998,10 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             config.zxmotoAddress = address.isEmpty ? outputMode.zxmotoPresetAddress : address
             config.zxmotoPort = UInt16(zxmotoPortField.text ?? "") ?? 11111
         }
-        if outputMode == .carLinkDirect { config.carLinkHeadUnitAddress = carLinkAddress }
+        if outputMode == .carLinkDirect {
+            config.carLinkHeadUnitAddress = carLinkAddress
+            config.carLinkVehiclePort = carLinkHandoff?.port
+        }
         config.carLifeEnabled = outputMode == .carLife
         let carLifeAddress = (carLifeAddressField.text ?? "").trimmingCharacters(in: .whitespaces)
         config.carLifeAddress = !config.carLifeEnabled || carLifeAddress.isEmpty ? nil : carLifeAddress
@@ -2212,7 +2220,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         } catch { passwordStatus.text = CWL("无法删除 Wi-Fi 预设：{1}", [String(describing: error.localizedDescription)]) }
     }
     private func saveSettings(_ config: ReceiverConfiguration) -> Bool {
-        let saveWiFi = needsNetworkDetails
+        let saveWiFi = needsNetworkDetails && carLinkHandoff == nil
         do { if saveWiFi { try WiFiCredentials.save(config.password, for: config.ssid) } }
         catch { statusLabel.text = CWL("无法安全保存 Wi-Fi 密码，请重试。"); return false }
         if saveWiFi {
@@ -2363,9 +2371,15 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         refreshNetworkAddresses()
         if outputMode == .carLinkDirect, modeControl.selectedSegmentIndex != 2 {
             let message: String?
-            if !CarLinkDirect.isAvailable {
+            if let handoff = carLinkHandoff, ReceiverConfiguration.wifiIPv4Address() != handoff.localAddress {
+                message = CWL("车机网络已变化，请重新连接。")
+            } else if carLinkHandoff == nil && !CarLinkDirect.isAvailable {
                 message = CWL("当前构建未包含 CarLink 直连组件。")
             } else if ReceiverConfiguration.wifiIPv4Address() == nil {
+                if modeControl.selectedSegmentIndex == 1 {
+                    waitForLocalNetwork(waitingForVehicle: false)
+                    return
+                }
                 message = CWL("请先加入 CarLink 车机可访问的 Wi-Fi。")
             } else if carLinkAddress.isEmpty {
                 message = CWL("未找到当前 Wi-Fi 的 IPv4 网关，请手动填写车机 IP。")
@@ -2382,7 +2396,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 return
             }
         }
-        let channel = UInt8(channelField.text ?? "") ?? 36
+        let channel = carLinkHandoff?.bootstrap.compatibleWiFiChannel ?? UInt8(channelField.text ?? "") ?? 36
         guard (1...196).contains(channel) else {
             revealSettings(); statusLabel.text = CWL("兼容信道请输入 1–196，或留空使用默认值 36。"); return
         }
@@ -2408,7 +2422,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             httpsPort = nil
         }
         let requiresWiFiCredentials = needsNetworkDetails
-        guard !requiresWiFiCredentials || openNetworkSwitch.isOn || !(passwordField.text ?? "").isEmpty else {
+        guard carLinkHandoff != nil || !requiresWiFiCredentials || openNetworkSwitch.isOn || !(passwordField.text ?? "").isEmpty else {
             stopVehicleProjection()
             statusLabel.text = CWL("请输入 Wi-Fi 密码；开放网络请选择“无密码”。")
             revealSettings(wifi: true); return
@@ -2444,7 +2458,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                 return
             }
             var config = ReceiverConfiguration(name: nameField.text ?? "CarWithin", address: address,
-                ssid: ssidField.text ?? "", password: password, wifiChannel: channel, audioEnabled: soundOutput != .phone || audioRequiredForInstrument,
+                ssid: carLinkHandoff?.bootstrap.ssid ?? ssidField.text ?? "", password: carLinkHandoff?.bootstrap.passphrase ?? password, wifiChannel: channel, audioEnabled: soundOutput != .phone || audioRequiredForInstrument,
                 videoOutputPort: outputPort, secureVideoOutputPort: httpsPort,
                 deviceID: ReceiverConfiguration.persistentDeviceID())
             if !restartingAutomatically {
@@ -2483,6 +2497,38 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             UIApplication.shared.isIdleTimerDisabled = true
             let startupID = UUID()
             localStartupID = startupID
+            var gate = CarLinkSourceStartupGate(requiresAuthentication: config.carLinkVehiclePort != nil)
+            var preparedSource: ReceiverConfiguration?
+            let startSource: (UInt16) -> Void = { [weak self] port in
+                guard let self, self.running, self.localStartupID == startupID, var live = preparedSource else { return }
+                live.port = port
+                self.controlBrowser.start()
+                self.sameDevice.start(configuration: live, identity: identity)
+            }
+            if config.carLinkVehiclePort != nil {
+                receiver.onVehicleEvent = { [weak self] event in
+                    guard let self, self.running, self.localStartupID == startupID else { return }
+                    switch event {
+                    case .authenticated:
+                        self.carLinkHandoff?.pendingPIN?.clear()
+                        if let port = gate.authenticationSucceeded() { startSource(port) }
+                    case .failure(let message):
+                        self.stop()
+                        self.statusLabel.text = message
+                        self.updateCarLinkStatus(message)
+                    case .status(let message): self.updateCarLinkStatus(message)
+                    case .endPairing: self.carLinkPairingAlert?.dismiss(animated: true)
+                    case .pairing(let request, let id):
+                        if request == .pin,
+                           let vehicle = UserDefaults.standard.string(forKey: "cwVehicleLinkVehicleID").flatMap(UUID.init(uuidString:)),
+                           let pin = self.carLinkHandoff?.pendingPIN?.take(for: vehicle, now: ProcessInfo.processInfo.systemUptime) {
+                            self.receiver.replyToCarLinkPairing(pin, request: id)
+                        } else {
+                            self.presentCarLinkPairing(request, id: id)
+                        }
+                    }
+                }
+            }
             receiver.onProjectionVideoReady = { [weak self] in
                 guard let self, self.running, self.localStartupID == startupID else { return }
                 let elapsed = Int((ProcessInfo.processInfo.systemUptime - startupAt) * 1000)
@@ -2500,8 +2546,8 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
                                                    codec: live.videoCodec, iconWidthMM: live.widthPhysicalMM)
                     self.updateVideoAspect()
                 }
-                self.controlBrowser.start()
-                self.sameDevice.start(configuration: live, identity: identity)
+                preparedSource = live
+                if let ready = gate.listenerReady(port) { startSource(ready) }
             }
             prepareExternalOutput(configuration: config)
             let requestNinebotNavigation: (() -> Void)? = retriesNinebotNavigation && ninebotVehicle?.garage.selected != nil
@@ -2513,7 +2559,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
             receiver.start(configuration: config, identity: identity, preferredViewer: primaryViewer,
                            requestNinebotNavigation: requestNinebotNavigation)
             beginVehicleProjection()
-            watchStartupAddress(address)
+            if config.carLinkVehiclePort == nil { watchStartupAddress(address) }
             return
         }
         guard let identity else { return }
@@ -2743,6 +2789,7 @@ final class ReceiverViewController: UIViewController, CLLocationManagerDelegate 
         if !keepVehicleNavigation {
             antBMS.setReceiving(false)
         }
+        clearVehicleHandoff()
         localStartupID = nil
         receiver.onProjectionVideoReady = nil
         networkStartupTask?.cancel()
@@ -5423,9 +5470,48 @@ extension ReceiverViewController {
         ]
     }
 
+    private func clearVehicleHandoff() {
+        receiver.onVehicleEvent = nil
+        carLinkHandoff?.pendingPIN?.clear()
+        carLinkHandoff?.bootstrapConnection.stop()
+        carLinkHandoff = nil
+    }
+
+    private func openVehicleSetup() {
+        guard outputMode == .carLinkDirect, !running, !waitingForNetwork, !CarLinkVehicle.isRetiring else {
+            updateCarLinkStatus(CWL("请先停止当前连接，稍后再试。"))
+            return
+        }
+        guard CarLinkVehicle.isAvailable, identity != nil else {
+            updateCarLinkStatus(CWL("请检查车机组件和本机身份配置。"))
+            return
+        }
+        invalidateInstrumentScan()
+        let setup = CarLinkSetupViewController(onLog: { [weak self] line in self?.log(line) })
+        setup.onPrepared = { [weak self] result in
+            guard let self, self.outputMode == .carLinkDirect, !self.running, !self.waitingForNetwork,
+                  ReceiverConfiguration.wifiIPv4Address() == result.localAddress else {
+                result.pendingPIN?.clear()
+                result.bootstrapConnection.stop()
+                self?.updateCarLinkStatus(CWL("车机网络已变化，请重新连接。"))
+                return
+            }
+            self.carLinkHandoff = result
+            self.modeControl.selectedSegmentIndex = 1
+            self.toggleReceiver()
+            if !self.running { self.clearVehicleHandoff() }
+        }
+        let nav = UINavigationController(rootViewController: setup)
+        nav.isModalInPresentation = true
+        (settingsNavigation?.topViewController ?? self).present(nav, animated: true)
+    }
+
     private func carLinkDirectSections() -> [SettingsSection] {
         [
-            SettingsSection(HeadUnitOutput.carLinkDirect.title, footer: CWL("使用车机热点时可以留空。共用路由器时请填写车机 IP。自动取得的网关地址仅用于尝试连接。"), [
+            SettingsSection(CWL("原厂车机（实验）"), footer: CWL("适用于启源 A07 类车机。停车后按提示完成蓝牙配对和 Wi-Fi 连接，使用 1280×640 画面。"), [
+                .action(CWL("蓝牙搜索并连接车机"), icon: ("antenna.radiowaves.left.and.right", .systemBlue)) { [weak self] in self?.openVehicleSetup() }
+            ]),
+            SettingsSection(CWL("局域网直连"), footer: CWL("使用车机热点时可以留空。共用路由器时请填写车机 IP。自动取得的网关地址仅用于尝试连接。"), [
                 .field(CWL("车机 IP 地址"), carLinkHeadUnitAddressField, placeholder: CWL("留空使用 Wi-Fi 网关")),
                 .info(manualCarLinkAddress.isEmpty ? CWL("Wi-Fi 网关（自动）") : CWL("连接地址"),
                        carLinkAddress.isEmpty ? CWL("未取得 IPv4 地址") : carLinkAddress)
