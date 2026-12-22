@@ -5,7 +5,8 @@ public enum CarWithinLanguage {
     static let argumentPattern = try! NSRegularExpression(pattern: #"\{([0-9]+)\}"#)
 
     public static var isEnglish: Bool {
-        Bundle.main.preferredLocalizations.first?.hasPrefix("en") == true
+        // Italian users get English for the receiver page and release notes.
+        ["en", "it"].contains { Bundle.main.preferredLocalizations.first?.hasPrefix($0) == true }
     }
 }
 
