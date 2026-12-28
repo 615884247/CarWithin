@@ -380,3 +380,19 @@ html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
 .lab-plot figcaption,.lab-limit { font-size: .87rem; color: var(--muted); }
 @media (max-width: 800px) { .recovery-grid { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 420px) { .lab-method dl div { grid-template-columns: 6.6rem 1fr; } .lab-method dt { font-size: 1.22rem; } .lab-plot label { padding-inline: .5rem; } }
+
+.platform { grid-template-rows: auto 1fr auto auto; container-type: inline-size; }
+.platform .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: .75rem; align-items: stretch; }
+.platform .button { padding-inline: .25rem; }
+.platform .quark { filter: brightness(.93); }
+.platform .quark:hover, .platform .quark:focus-visible { filter: none; }
+.platform .actions .text-link { align-self: center; }
+@container (max-width: 27rem) {
+  .platform .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+  .platform .actions .text-link { grid-column: 1 / -1; justify-self: start; }
+  .platform .button { font-size: clamp(.8rem, 4.4cqi, 1rem); }
+}
+.platform .package-platform { margin-inline: .25em; }
+@container (max-width: 17rem) {
+  .platform .package-platform { display: none; }
+}
